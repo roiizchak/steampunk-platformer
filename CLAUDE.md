@@ -134,13 +134,7 @@ by step 9 of the *previous* tick, so a buffered jump fires the tick **after** to
 Read-only, live, **dev build only** — installed via `Object.defineProperty` with a getter and no
 setter, absent from `dist/`, and Phase 10 verifies that absence.
 
-```ts
-{ sceneKey: string; tick: number; player: { x, y, vx, vy, state } | null;
-  score: number; health: number; levelId: string | null;
-  ready: boolean; bootError: string | null }
-```
-
-**The surface is closed at those eight fields** by a Phase 1 Codex ruling (`src/debug/globals.ts`).
+**The surface is closed at the eight fields declared in `src/debug/globals.ts`** by a Phase 1 Codex ruling (`src/debug/globals.ts`).
 A ninth field needs a STOP-and-ask; Phase 2 wanted two it does not carry and rewrote both tests to
 measure behaviour instead.
 
