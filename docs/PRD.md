@@ -80,8 +80,7 @@ Every task in every phase inherits these. Copied verbatim from the locked decisi
   uninstalled. *(LESSONS-APPLIED 1.1, blocker)*
 - **Every duration is an integer count of 60 Hz ticks. Every distance is pixels.** Never a float of
   seconds, never a `deltaTime` multiply inside the sim. *(2.1, blocker)*
-- **No source file exceeds 400 lines** without a written one-line justification in the phase's QA
-  log, `docs/qa/phase-NN-<slug>.md`.
+- ~~No source file exceeds 400 lines~~ — **removed 2026-12-21 by owner decision**; no file-length limit.
 - **Grey-box before art.** No fal spend on a feature whose mechanics are not already playable.
 - **All art via `genmedia`**, following [STYLE.md](STYLE.md). Zero tutorial assets, zero stock assets.
 - **Before any phase that generates, re-read [FAL-MODELS.md](FAL-MODELS.md)** — every endpoint's
@@ -229,7 +228,6 @@ Check specifically:
 - Does src/sim/ import anything from Phaser, Date.now, Math.random, or the DOM? (blocker)
 - Is any duration expressed as a float of seconds rather than an integer tick count? (blocker)
 - Is any animation fps authored rather than derived as renderFrames x TICK_HZ / simTicks? (blocker)
-- Does any file exceed 400 lines without a justification in the phase's docs/qa/ log?
 - For each acceptance criterion in the phase's QA gate: does the code actually satisfy it, or
   only appear to?
 - Which test would still pass if the behaviour it names were deleted?
@@ -356,7 +354,7 @@ Do not modify any files. Cite file and line. State plainly what you could not ch
 
 | Owner | Add to the brief |
 |---|---|
-| `code-reviewer` | *"Also: does any file exceed 400 lines without a justification in this phase's docs/qa/ log?"* |
+| `code-reviewer` | *"Also: is any file hard to read because of its size or mixed concerns?"* |
 | `performance-engineer` | *"Measure under the worst case this phase can produce, not the typical case. Distinguish 'fast' from 'not drawing' — a frame-rate number that cannot tell those apart is not a measurement (vault 9.4)."* |
 | `ui-ux-tester` | *"Drive the running game with `playwright-cli`; screenshot what you assert."* |
 | `accessibility-tester` | *"Name the WCAG success criterion and level for every claim. Measure the contrast ratio; do not estimate it."* |
