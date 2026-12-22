@@ -110,10 +110,16 @@ export interface ForemanSim extends Hittable, ForemanSpec {
   mode: ForemanMode;
   /** Ticks in the current mode. Held while frozen. */
   counter: number;
+  /**
+   * Did he actually move this tick? Walking, he is held at the arena wall while the player is outside
+   * it, and still when within one step of them — and a walk cycle drawn on the spot read as "stuck"
+   * (owner, 2026-12-22). Drawing only: nothing in the sim reads it.
+   */
+  moved: boolean;
 }
 
 export function foremanFrom(spec: ForemanSpec): ForemanSim {
-  return { ...spec, facing: -1, mode: 'walk', counter: 0, hp: FOREMAN_HP, lastHitSwing: -1, hitstopUntil: -1, lastHitTick: -1 };
+  return { ...spec, facing: -1, mode: 'walk', counter: 0, moved: false, hp: FOREMAN_HP, lastHitSwing: -1, hitstopUntil: -1, lastHitTick: -1 };
 }
 
 export function foremanAlive(foreman: ForemanSim | null): boolean {
@@ -131,7 +137,11 @@ export function foremanHarmful(foreman: ForemanSim): boolean {
  * Deterministic: the only input is where the player stands.
  */
 export function stepForeman(foreman: ForemanSim, playerX: number, tickCount: number, scale: number): void {
-  if (foreman.hp <= 0 || frozen(foreman, tickCount)) return;
+  if (foreman.hp <= 0 || frozen(foreman, tickCount)) {
+    foreman.moved = false;
+    return;
+  }
+  const before = foreman.x;
   const half = (FOREMAN_BOX.w / 2) * scale;
   const min = foreman.arenaMin + half;
   const max = foreman.arenaMax - half;
@@ -155,6 +165,7 @@ export function stepForeman(foreman: ForemanSim, playerX: number, tickCount: num
       break;
   }
   foreman.x = Math.min(max, Math.max(min, foreman.x));
+  foreman.moved = foreman.x !== before;
 }
 
 function enter(foreman: ForemanSim, mode: ForemanMode): void {

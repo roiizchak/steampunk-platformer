@@ -31,6 +31,7 @@
 import type Phaser from 'phaser';
 import { renderAlpha, type Point } from '../render/interpolate';
 import { renderPlayerSprite } from './gamePlayerDraw';
+import type { DashTrail } from './dashTrailLayer';
 import { renderParallax, type ParallaxImage } from './gameParallax';
 import type { EffectAttachment } from './gameEffects';
 import type { EnemyLayer } from './enemyLayer';
@@ -55,6 +56,8 @@ export interface FrameDrawContext {
   enemies: EnemyLayer;
   /** Phase 14 level pieces. REQUIRED, so a scene that forgets to hand it over does not typecheck. */
   pieces: PiecesLayer;
+  /** Phase 14 dash after-images. REQUIRED for the same reason. */
+  dashTrail: DashTrail;
   parallax: ParallaxImage[];
   /** DEV ONLY, and driven by the RAW millisecond delta rather than by whole ticks. */
   motionProbe?: MotionProbe;
@@ -70,6 +73,8 @@ export interface FrameDrawContext {
 /** Draw one frame. Every value here was decided elsewhere; this applies them. */
 export function drawFrame(ctx: FrameDrawContext): void {
   renderPlayerSprite(ctx.playerSprite, ctx.world, ctx.prevPlayer, ctx.accumulatorMs, ctx.feelTuner);
+  // After the player, so each ghost copies the frame the player was just given.
+  ctx.dashTrail.update(ctx.world);
   // The HUD lives in `UIScene`, so this hands it the world and the camera. The camera goes across
   // because the collect tween has to turn a gear's WORLD position into a screen position, and the
   // camera's scroll and zoom are that transform — doing the conversion in the scene would put HUD

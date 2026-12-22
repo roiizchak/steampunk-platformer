@@ -51,7 +51,7 @@ function placeArt(obj: ArtObject, d: PieceDraw, a: PieceArt, hasAnim: (key: stri
   } else if (a.fit === 'stretch') {
     obj.setPosition(d.x, d.y).setDisplaySize(d.w, frame.height);
   } else if (a.fit === 'stand') {
-    obj.setPosition(d.x + d.w / 2, d.y + d.h);
+    obj.setPosition(d.x + d.w / 2, d.y + d.h + (a.sinkY ?? 0));
   } else {
     obj.setPosition(d.x + d.w / 2, d.y + d.h / 2);
   }

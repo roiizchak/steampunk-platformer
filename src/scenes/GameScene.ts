@@ -18,6 +18,7 @@ import {
 } from './gameDev';
 import { EnemyLayer } from './enemyLayer';
 import { PiecesLayer, addIntroSign } from './piecesLayer';
+import { DashTrail } from './dashTrailLayer';
 import { bindPlayerKeys, sampleHeldKeys, type HeldKeys } from './gameInput';
 import { attachEffects, type EffectAttachment } from './gameEffects';
 import { attachHud } from './gameHud';
@@ -82,6 +83,7 @@ export class GameScene extends Phaser.Scene {
   private enemies!: EnemyLayer;
   /** Phase 14 level pieces: lifts, grates, conveyors, vents, checkpoints. */
   private pieces!: PiecesLayer;
+  private dashTrail!: DashTrail;
   private gears!: GearLayer;
   /** The parallel HUD scene. Optional at the type level: `launch` is async, so a frame can beat it. */
   private ui?: UIScene;
@@ -194,6 +196,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies.create();
     this.pieces = new PiecesLayer(this, this.world);
     this.pieces.create();
+    this.dashTrail = new DashTrail(this, this.playerSprite).create();
     addIntroSign(this, level.intro, level.spawn, this.game.device.input.touch);
 
     // Phase 6: the HUD is a PARALLEL scene, not objects on this display list — see `UIScene` for
@@ -319,7 +322,7 @@ export class GameScene extends Phaser.Scene {
       feelTuner: import.meta.env.DEV
         ? (devSeam('__DEVSEAM_GameScene_feelTunerPass__'), this.dev.feelTuner)
         : undefined,
-      effects: this.effects, ui: this.ui, gears: this.gears, enemies: this.enemies, pieces: this.pieces,
+      effects: this.effects, ui: this.ui, gears: this.gears, enemies: this.enemies, pieces: this.pieces, dashTrail: this.dashTrail,
       parallax: this.parallax?.images ?? [], motionProbe: this.dev.motionProbe, deltaMs: delta,
       pinProbe: this.dev.pinProbe, ticks, dropped: drain.dropped, publish: publishWorldState,
     });

@@ -41,8 +41,9 @@ export function buildBackdrop(spec) {
  * evenly repeating middle and mirrored into a seamless horizontal loop, because it is drawn tiled.
  */
 export const PIECES = [
-  { src: 'piece-checkpoint-off', out: 'checkpoint-off', fit: 'h', size: 192, group: 'checkpoint' },
-  { src: 'piece-checkpoint-on', out: 'checkpoint-on', fit: 'h', size: 192, dropTint: true, group: 'checkpoint' },
+  // 288, the character's height: at 192 the owner found the lamp too small beside the player (2026-12-22).
+  { src: 'piece-checkpoint-off', out: 'checkpoint-off', fit: 'h', size: 288, group: 'checkpoint' },
+  { src: 'piece-checkpoint-on', out: 'checkpoint-on', fit: 'h', size: 288, dropTint: true, group: 'checkpoint' },
   { src: 'piece-vent', out: 'vent', fit: 'w', size: 192 },
   { src: 'piece-lift', out: 'lift', fit: 'w', size: 288 },
   { src: 'piece-grate', out: 'grate', fit: 'w', size: 288 },

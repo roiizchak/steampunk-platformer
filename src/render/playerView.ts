@@ -95,6 +95,9 @@ const STATE_ANIMS: Record<PlayerState, string> = {
   death: `${SLUG}-death`,
 };
 
+/** The states a dash draws as running: the airborne ones are why (they hold a single frame). */
+export const DASH_RUNS: ReadonlySet<PlayerState> = new Set(['idle', 'walk', 'run', 'jump', 'fall']);
+
 /** The animation key for a state. Exported so the scene registers exactly what it plays. */
 export function animKeyFor(state: PlayerState): string {
   return STATE_ANIMS[state];
@@ -145,6 +148,8 @@ export function playerRenderDesc(
   player: PlayerSim,
   scale: number,
   goalEntryTicks: number | null = null,
+  /** `world.moves.dashTicks`: while it runs, a moving body plays the run cycle (`dashTrail.ts`). */
+  dashTicks = 0,
 ): PlayerRenderDesc {
   if (!(scale > 0) || !Number.isFinite(scale)) {
     throw new Error(`playerRenderDesc: scale must be a finite number greater than 0, got ${scale}`);
@@ -166,7 +171,12 @@ export function playerRenderDesc(
     // dead zone settles them at the centre — and the character is supposed to be seen RUNNING into
     // the door. The override lives here rather than in `resolveState` because it is a rendering
     // claim about one scripted moment, not a movement state the simulation should have to carry.
-    animKey: goalEntryTicks === null ? STATE_ANIMS[player.state] : STATE_ANIMS.run,
+    // Phase 14: a dash plays the run cycle too, but only over the locomotion states — an attack,
+    // a hurt or a death is the more important thing to show and keeps its own clip.
+    animKey:
+      goalEntryTicks !== null || (dashTicks > 0 && DASH_RUNS.has(player.state))
+        ? STATE_ANIMS.run
+        : STATE_ANIMS[player.state],
     alpha: goalEntryAlpha(goalEntryTicks),
   };
 }

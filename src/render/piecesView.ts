@@ -36,7 +36,19 @@ export interface PieceArt {
   scrollX: number;
   /** A looping catalog sheet drawn instead of `key` when it loaded (the Phase 14 foe clips). */
   anim?: string;
+  /** `stand` only: px the art is drawn BELOW the rect's bottom, so a base drawn from above sits on the walkway. */
+  sinkY?: number;
 }
+
+/**
+ * The lamp's base plate is drawn in three-quarter view, so standing it on the floor's top edge left it
+ * reading as standing on the ground BEHIND the walkway (owner, 2026-12-22). 16 px puts the plate on
+ * the hazard stripe, where the player's boots are. Drawing only: the checkpoint's trigger is unchanged.
+ */
+export const CHECKPOINT_SINK_PX = 16;
+
+/** The Foreman's boots are drawn in the same three-quarter view, so he stands into the stripe too. */
+export const FOREMAN_SINK_PX = 8;
 
 const art = (key: string, fit: PieceArt['fit'], flipX = false, scrollX = 0, anim?: string): PieceArt =>
   anim === undefined ? { key, fit, flipX, scrollX } : { key, fit, flipX, scrollX, anim };
@@ -71,7 +83,7 @@ export function checkpointDraws(world: World): PieceDraw[] {
     h: cp.h,
     color: cp.reached ? VALVE_LIT : BRASS_DARK,
     alpha: 1,
-    art: art(cp.reached ? 'checkpoint-on' : 'checkpoint-off', 'stand'),
+    art: { ...art(cp.reached ? 'checkpoint-on' : 'checkpoint-off', 'stand'), sinkY: CHECKPOINT_SINK_PX },
   }));
 }
 
@@ -137,7 +149,15 @@ export function foeDraws(world: World): PieceDraw[] {
   if (f !== null) {
     const r = toWorld(FOREMAN_BOX, f.x, f.y, 1, world.scale);
     const shown = f.hp > 0 ? 1 : 0;
-    out.push({ ...r, color: FOREMAN[f.mode], alpha: shown, art: art(FOREMAN_ART[f.mode], 'stand', f.facing === 1, 0, FOREMAN_ANIM[f.mode]) });
+    // The walk clip only while he is really stepping: held at the arena wall, or level with the
+    // player, a walk cycle on the spot read as stuck. Then he stands in his walk still.
+    const clip = f.mode === 'walk' && !f.moved ? undefined : FOREMAN_ANIM[f.mode];
+    out.push({
+      ...r,
+      color: FOREMAN[f.mode],
+      alpha: shown,
+      art: { ...art(FOREMAN_ART[f.mode], 'stand', f.facing === 1, 0, clip), sinkY: FOREMAN_SINK_PX },
+    });
     const barX = f.x - FOREMAN_BAR_W / 2;
     const barY = r.y - 48;
     out.push({ x: barX, y: barY, w: FOREMAN_BAR_W, h: 20, color: BAR_BACK, alpha: shown * 0.85 });

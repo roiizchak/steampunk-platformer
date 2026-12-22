@@ -32,10 +32,12 @@ const OUT_DIR = 'public/assets/pieces/sheets';
 
 /** key, clip stem, the still it replaces, frames, authored fps. */
 export const SHEETS = [
-  { key: 'foreman-stride', stem: 'foreman-walk', still: 'foreman-walk', frames: 12, fps: 10 },
+  // footLock: every frame's lowest opaque row is moved to the cell's bottom. The clips drift and bob, and
+  // without it the walk's feet rose 1-12 px and the charge's 0-16 px off the floor frame to frame.
+  { key: 'foreman-stride', stem: 'foreman-walk', still: 'foreman-walk', frames: 12, fps: 10, footLock: true },
   // The charge clip puffs steam off the top of the frame: the body alone is kept (a grounded pose, so
   // keepLargestComponent is allowed — chroma.mjs), and the edge gate then measures the body.
-  { key: 'foreman-rush', stem: 'foreman-charge', still: 'foreman-charge', frames: 8, fps: 20, bodyOnly: true },
+  { key: 'foreman-rush', stem: 'foreman-charge', still: 'foreman-charge', frames: 8, fps: 20, bodyOnly: true, footLock: true },
   { key: 'drone-fly', stem: 'steam-drone-fly', still: 'drone', frames: 12, fps: 12 },
 ];
 
@@ -64,6 +66,21 @@ function frameAt(clip, n, dir) {
   const out = `${dir}/${String(n).padStart(3, '0')}.png`;
   execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', clip, '-vf', `select=eq(n\\,${n})`, '-vsync', '0', '-frames:v', '1', '-pix_fmt', 'rgb24', out]);
   return readPng(out);
+}
+
+/** Move the figure down so its lowest opaque row is the cell's last row. Rows above fill transparent. */
+export function plantFeet(cell) {
+  const { width: w, height: h, data } = cell;
+  let gap = 0;
+  for (let y = h - 1; y >= 0; y -= 1, gap += 1) {
+    let hit = false;
+    for (let x = 0; x < w && !hit; x += 1) hit = data[(y * w + x) * 4 + 3] > 128;
+    if (hit) break;
+  }
+  if (gap === 0 || gap >= h) return cell;
+  const out = new Uint8ClampedArray(data.length);
+  out.set(data.subarray(0, (h - gap) * w * 4), gap * w * 4);
+  return { width: w, height: h, data: out };
 }
 
 export function buildSheet(spec) {
@@ -104,7 +121,8 @@ export function buildSheet(spec) {
   const cx0 = Math.max(0, Math.round(centre - half)), cw = Math.min(W - cx0, 2 * half);
   // Foot line: the still is cut at its figure's base, so the sheet is cut at the cycle's lowest row.
   const cw2 = Math.round(cw * scale), ch2 = Math.round((uy1 - uy0) * scale);
-  const cells = keyed.map((k) => downscale(crop(k, cx0, uy0, cw, uy1 - uy0), cw2, ch2));
+  const scaled = keyed.map((k) => downscale(crop(k, cx0, uy0, cw, uy1 - uy0), cw2, ch2));
+  const cells = spec.footLock ? scaled.map(plantFeet) : scaled;
 
   const wrap = gateLoopWrap(cells), motion = gateMotionFloor(cells);
   if (wrap.status !== PASS || motion.status !== PASS) throw new Error(`${spec.key}: ${wrap.reason}; ${motion.reason}`);

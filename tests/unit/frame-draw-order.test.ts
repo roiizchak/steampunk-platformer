@@ -129,6 +129,11 @@ function fakeContext(): { ctx: FrameDrawContext; order: string[] } {
         order.push('pieces');
       },
     } as unknown as FrameDrawContext['pieces'],
+    dashTrail: {
+      update() {
+        order.push('dashTrail');
+      },
+    } as unknown as FrameDrawContext['dashTrail'],
     parallax: [],
     motionProbe: {
       update() {
@@ -154,9 +159,20 @@ describe('drawFrame — the extraction has a draw path (CLAUDE.md §2)', () => {
   it('calls every subsystem exactly once', () => {
     const { ctx, order } = fakeContext();
     drawFrame(ctx);
-    for (const key of ['effects', 'ui', 'gears', 'enemies', 'pieces', 'probe', 'publish']) {
+    for (const key of ['effects', 'ui', 'gears', 'enemies', 'pieces', 'dashTrail', 'probe', 'publish']) {
       expect(order.filter((x) => x === key).length, `${key} was not drawn exactly once`).toBe(1);
     }
+  });
+
+  it('draws the dash trail AFTER the player, so each ghost copies the frame the player was just given', () => {
+    const { ctx, order } = fakeContext();
+    // The shared fake records 'player' on `setFrame`, which the draw path never calls; `setPosition` it always does.
+    const sprite = ctx.playerSprite as unknown as { setPosition: (...a: unknown[]) => unknown };
+    const place = sprite.setPosition;
+    sprite.setPosition = (...a: unknown[]) => (order.push('player'), place(...a));
+    drawFrame(ctx);
+    expect(order.indexOf('player')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('dashTrail')).toBeGreaterThan(order.indexOf('player'));
   });
 
   it('publishes LAST — the debug surface describes a drawn frame', () => {

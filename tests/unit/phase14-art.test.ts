@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PiecesLayer, type PiecesScene } from '../../src/scenes/piecesLayer';
-import { DRONE_ANIM, FOREMAN_ANIM, FOREMAN_ART, pieceDraws } from '../../src/render/piecesView';
+import { CHECKPOINT_SINK_PX, FOREMAN_SINK_PX, DRONE_ANIM, FOREMAN_ANIM, FOREMAN_ART, pieceDraws } from '../../src/render/piecesView';
 import { parallaxLayers } from '../../src/render/parallaxRig';
 import { worldOfLevel } from '../../src/scenes/menuPages';
 import { createWorld } from '../../src/sim/tick';
@@ -151,6 +151,7 @@ it('the Foreman and the drone play their clips, and a still mode stops the clip 
     expect(drone.anim).toEqual({ name: DRONE_ANIM, isPlaying: true });
     const f = world.foreman!;
     f.mode = 'walk';
+    f.moved = true;
     layer.update();
     expect(art.anim).toEqual({ name: 'foreman-stride', isPlaying: true });
     const plays = art.plays;
@@ -161,8 +162,14 @@ it('the Foreman and the drone play their clips, and a still mode stops the clip 
     expect(art.anim!.isPlaying).toBe(false);
     expect(art.key).toBe('foreman-windup');
     f.mode = 'walk';
+    f.moved = true;
     layer.update();
     expect(art.anim).toEqual({ name: 'foreman-stride', isPlaying: true });
+    // Held at the arena wall (or level with the player) he stands in his still, not a walk on the spot.
+    f.moved = false;
+    layer.update();
+    expect(art.anim!.isPlaying).toBe(false);
+    expect(art.key).toBe('foreman-walk');
     f.mode = 'charge';
     layer.update();
     expect(art.anim!.name).toBe('foreman-rush');
@@ -193,6 +200,22 @@ it('the Foreman and the drone play their clips, and a still mode stops the clip 
       expect([png.width, png.height], key).toEqual([row!.frameWidth * row!.frameCount, row!.frameHeight]);
       expect(png.data[3], `${key} corner is transparent`).toBe(0);
     }
+  });
+
+  it('the lamp stands CHECKPOINT_SINK_PX below the floor line, on the walkway, not on its top edge', () => {
+    const world = artWorld();
+    const { scene } = fakeScene(() => true);
+    const layer = new PiecesLayer(scene, world);
+    layer.create();
+    const i = pieceDraws(world).findIndex((d) => d.art?.key === 'checkpoint-off');
+    const lamp = layer.art[i] as unknown as FakeObj;
+    const cp = world.checkpoints[0]!;
+    expect(CHECKPOINT_SINK_PX).toBeGreaterThan(0);
+    expect(lamp.y).toBe(cp.y + cp.h + CHECKPOINT_SINK_PX);
+    const boss = layer.art[pieceDraws(world).findIndex((d) => d.art?.key.startsWith('foreman-'))] as unknown as FakeObj;
+    expect(FOREMAN_SINK_PX).toBeGreaterThan(0);
+    expect(boss.y).toBe(world.foreman!.y + FOREMAN_SINK_PX);
+    expect([lamp.originX, lamp.originY]).toEqual([0.5, 1]);
   });
 
   it('a reached checkpoint lights, and the belt tread scrolls with the sim tick', () => {

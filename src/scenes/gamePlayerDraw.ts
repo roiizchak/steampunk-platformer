@@ -58,7 +58,7 @@ export function renderPlayerSprite(
   accumulatorMs: number,
   feelTuner?: (sprite: Phaser.GameObjects.Sprite) => void,
 ): void {
-  const desc = playerRenderDesc(world.player, world.scale, world.goalEntryTicks);
+  const desc = playerRenderDesc(world.player, world.scale, world.goalEntryTicks, world.moves.dashTicks);
   // Drawn BETWEEN the last two ticks, not at the current one. Without this the sprite is held
   // still on every frame `drainTicks` returns 0 ticks for — three refreshes out of four at
   // 240 Hz — and then jumps 12 px, which is the "ghost / double image" the user reported and
