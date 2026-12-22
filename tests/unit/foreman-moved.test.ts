@@ -13,12 +13,20 @@ describe('the Foreman reports whether he moved', () => {
     expect(f.moved).toBe(true);
   });
 
-  it('held at the arena wall by a player outside it, he does not', () => {
-    // Standing at his clamp: the arena edge plus half his body.
+  it('held at the arena wall by a player in it, he does not', () => {
+    // Standing at his clamp (the arena edge plus half his body), the player just inside the edge.
     const g = foremanFrom({ ...spec, x: spec.arenaMin + FOREMAN_BOX.w / 2 });
-    stepForeman(g, 500, 1, 1);
+    stepForeman(g, spec.arenaMin + 1, 1, 1);
     expect(g.mode).toBe('walk');
     expect(g.moved).toBe(false);
+  });
+
+  it('waits at his post while the player is outside his arena, then comes for them', () => {
+    const f = foremanFrom(spec);
+    for (let t = 1; t <= 400; t += 1) stepForeman(f, 500, t, 1);
+    expect({ x: f.x, mode: f.mode, moved: f.moved, facing: f.facing }).toEqual({ x: 3000, mode: 'walk', moved: false, facing: -1 });
+    stepForeman(f, 2500, 401, 1);
+    expect(f.x).toBe(3000 - FOREMAN_WALK_SPEED);
   });
 
   it('level with the player, he does not', () => {

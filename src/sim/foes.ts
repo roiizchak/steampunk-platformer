@@ -141,6 +141,14 @@ export function stepForeman(foreman: ForemanSim, playerX: number, tickCount: num
     foreman.moved = false;
     return;
   }
+  // Until the player steps onto his floor he waits at his post, facing them. Before this he walked to the
+  // arena's edge and ran his whole rhythm there on the spot, a charge of zero length included (owner,
+  // 2026-12-22: "he got stuck in the place").
+  if (foreman.mode === 'walk' && (playerX < foreman.arenaMin || playerX > foreman.arenaMax)) {
+    foreman.facing = playerX >= foreman.x ? 1 : -1;
+    foreman.moved = false;
+    return;
+  }
   const before = foreman.x;
   const half = (FOREMAN_BOX.w / 2) * scale;
   const min = foreman.arenaMin + half;
