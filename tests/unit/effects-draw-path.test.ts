@@ -15,7 +15,7 @@
  *   1. **the depth**, guarded as source text, in `play-anim.test.ts:60-81`'s idiom (which asserts
  *      that `enemyLayer.ts` and `gamePlayerDraw.ts` route through `playIfChanged` and never call
  *      `sprite.play()` themselves). Raw source through `import.meta.glob`, the pattern
- *      `docs-contract.test.ts` and `file-size.test.ts` already use — this project's tests do not
+ *      `docs-contract.test.ts` and `file-size.test.ts` (removed 2026-12-21) already use — this project's tests do not
  *      reach the filesystem with `node:fs`.
  *   2. **the tint**, which is a field the scene has to read and a value that has to be able to
  *      differ from every other one.

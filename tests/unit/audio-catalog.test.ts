@@ -107,8 +107,11 @@ describe('the SHIPPED catalog satisfies its own validator', () => {
       'bed-ambience',
       'bed-music',
       'sfx-attack',
+      // Phase 14C, 2026-12-22: the checkpoint valve and the dash's steam burst.
+      'sfx-checkpoint',
       // Added by inventory 3.6, 2026-08-23 — the level-complete sting, on `goalReached`.
       'sfx-complete',
+      'sfx-dash',
       'sfx-death',
       'sfx-footstep',
       'sfx-hit',

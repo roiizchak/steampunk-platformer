@@ -29,6 +29,14 @@ const LAYERS: { key: string; factor: number }[] = [
   { key: 'bg-near', factor: 0.6 },
 ];
 
-export function parallaxLayers(): ParallaxLayerSpec[] {
-  return LAYERS.map(({ key, factor }, i) => ({ key, factor, depth: -100 + i }));
+/**
+ * Phase 14: World 2 and World 3 (`world` 1 and 2, zero-based) each have their own `far` backdrop;
+ * the nearer two layers are the factory every world is built in. World 1 is unchanged.
+ */
+export function parallaxLayers(world = 0): ParallaxLayerSpec[] {
+  return LAYERS.map(({ key, factor }, i) => ({
+    key: key === 'bg-far' && world > 0 ? `bg-w${world + 1}-far` : key,
+    factor,
+    depth: -100 + i,
+  }));
 }

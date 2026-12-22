@@ -18,6 +18,8 @@ import type { WorldBounds } from './hazards';
 import type { GearSim } from './pickups';
 import type { PlayerSim } from './playerSim';
 import type { Projectile } from './projectiles';
+import type { Abilities, CheckpointSim, LedgeSim, MoveState, VentSim } from './pieces';
+import type { DroneSim, ForemanSim } from './foes';
 
 /** Axis-aligned box. `x`/`y` are the TOP-LEFT corner in world space, where +y is DOWN. */
 export interface Rect {
@@ -108,6 +110,8 @@ export interface InputSnapshot {
    * press. Bound to `Z` and `J`; jump stays on SPACE so every Phase 2 spec keeps working.
    */
   attackPressed: boolean;
+  /** Phase 14B: dash. An EDGE with the jump/attack latch-consume pair; consumed at step 2. */
+  dashPressed: boolean;
 }
 
 /** Live movement knobs. Every field is swept by `tests/unit/knob-sweep.test.ts` (vault A6). */
@@ -303,6 +307,20 @@ export interface World {
    * A boolean rather than another counter: there is no duration here, only "this attempt is spent".
    */
   goalEntryBlocked: boolean;
+  /* --- Phase 14: moves and level pieces. All default to none, so a World-1 world is unchanged. --- */
+
+  /** Which moves this level grants. Set from the level's `abilities` property. See `pieces.ts`. */
+  abilities: Abilities;
+  /** Per-player move state (air jumps, wall contact, the kick lock, the ledge being ridden). */
+  moves: MoveState;
+  /** Phase 14: respawns this run. Read at completion for the no-death star; never reset mid-level. */
+  deaths: number;
+  checkpoints: CheckpointSim[];
+  vents: VentSim[];
+  ledges: LedgeSim[];
+  /** Phase 14B foes (`foes.ts`): flying drones, and level-15's Foreman (null elsewhere). */
+  drones: DroneSim[];
+  foreman: ForemanSim | null;
   /** Live knobs, so the Playground edits them in place and tests derive expectations from them. */
   tuning: TuningKnobs;
   /**

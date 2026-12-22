@@ -55,6 +55,7 @@ import {
 } from './tiledEntities';
 import { describeGoalProblem, goalRect, isGoalObject } from './tiledGoal';
 import { describePlacementProblem } from './tiledPlacement';
+import { type LevelPieces, describePiecesProblem, parsePieces } from './tiledPieces';
 
 /**
  * Re-exported, not re-implemented. `ElementEditorScene` and the unit tests have imported these
@@ -70,7 +71,7 @@ export { isGearObject } from './tiledEntities';
 export type { EnemySpawn };
 
 /** A parsed, validated level. Every pixel figure is MEASURED from the file, never assumed. */
-export interface LevelData {
+export interface LevelData extends LevelPieces {
   /** Catalog id, e.g. `level-01`. Supplied by the caller; the file does not name itself. */
   id: string;
   widthTiles: number;
@@ -313,6 +314,12 @@ export function describeLevelProblem(raw: unknown): string | null {
     return placementProblem;
   }
 
+  // Phase 14 pieces and the `abilities` property. Before the goal block, which must stay last.
+  const piecesProblem = describePiecesProblem(raw, objects);
+  if (piecesProblem !== null) {
+    return piecesProblem;
+  }
+
   // 🔴 THE GOAL BLOCK IS LAST, AND ITS POSITION IS LOAD-BEARING. Moving it earlier collapses the 23
   // bad-level fixtures' distinct rejection reasons to one and turns that gate red with a message that
   // reads like a test bug. Full reasoning in `tiledGoal.ts`'s header — read it before reordering.
@@ -394,5 +401,6 @@ export function parseLevel(id: string, raw: unknown): LevelData {
     enemies,
     gears: gearSpawns(objects.filter(isGearObject)),
     goal: goalRect(objects.filter(isGoalObject)),
+    ...parsePieces(raw, objects),
   };
 }

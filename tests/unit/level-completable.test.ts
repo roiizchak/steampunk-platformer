@@ -116,3 +116,53 @@ describe('the traversal can report a level unfinishable', () => {
     expect(run.furthestX, 'it should still have reached the wall').toBeLessThan(wallX);
   });
 });
+
+/**
+ * 🔴 Phase 14 non-vacuity. The air jump is pressed by simulating the world ahead, so "finished" alone
+ * proves less than it did for World 1: a level could be finished WITHOUT the move it exists to teach,
+ * or with a piece silently missing from the world. Each level must be finished USING what it ships.
+ */
+describe.each(
+  LEVELS.filter(
+    ([, l]) => l.abilities.doubleJump || l.abilities.dash || l.abilities.wallJump || l.vents.length > 0 || l.ledges.length > 0 || l.drones.length > 0 || l.foreman !== null,
+  ),
+)(
+  '%s is finished with the moves and pieces it ships',
+  (id, level) => {
+    it('uses the air jump, rides the vents and the moving ledges', () => {
+      let held: { drones: number; foreman: boolean } | null = null;
+      const run = autoPlay(level, GATE_SEEDS[0], {
+        onTick: (w) => { held ??= { drones: w.drones.length, foreman: w.foreman !== null }; },
+      });
+      // The run's world really held the level's foes: a hand-off that drops them would finish easier.
+      expect(held, `${id}: the run never ticked`).toEqual({ drones: level.drones.length, foreman: level.foreman !== null });
+      expect(run.completed, `${id}: not finished`).toBe(true);
+      if (level.abilities.doubleJump) expect(run.airJumps, `${id}: finished without one air jump`).toBeGreaterThan(0);
+      if (level.vents.length > 0) expect(run.ventLaunches, `${id}: finished without a vent launch`).toBeGreaterThan(0);
+      if (level.ledges.some((l) => (l.period ?? 0) > 0)) expect(run.rideTicks, `${id}: never rode a moving ledge`).toBeGreaterThan(0);
+      if (level.abilities.dash) expect(run.dashes, `${id}: finished without one dash`).toBeGreaterThan(0);
+      if (level.foreman) expect(run.foremanDefeated, `${id}: the exit opened without the Foreman falling`).toBe(true);
+      if (level.abilities.wallJump) expect(run.wallJumps, `${id}: finished without one wall kick`).toBeGreaterThan(0);
+    });
+
+    // 🔴 Using a move is not NEEDING it. A level that teaches a move must be unfinishable without it,
+    // or the lesson is optional and the gauntlet / valve is decoration.
+    const taught = (['wallJump', 'dash'] as const).filter((m) => level.abilities[m]);
+    it.each(taught)('cannot be finished without %s', (move) => {
+      const without = { ...level, abilities: { ...level.abilities, [move]: false } };
+      expect(autoPlay(without, GATE_SEEDS[0]).completed, `${id} is finishable with no ${move}`).toBe(false);
+    });
+
+    /**
+     * 🔴 Phase 14 gear collectability (the all-gears star). The segment graph in `level-reach.test.ts`
+     * models static solids and the single jump only, so for these worlds the proof is constructive: a
+     * clean run of the auto-player (no enemies, hazards avoided) must itself collect every gear. A gear
+     * the policy never touches is unproven, so a level that ships one goes red here.
+     */
+    it.each(GATE_SEEDS)('a clean run collects every gear (seed %i)', (seed) => {
+      const run = autoPlay(level, seed, { avoidHazards: true, withEnemies: false });
+      expect(run.completed, `${id}: the clean run did not finish`).toBe(true);
+      expect(run.gears, `${id}: ${level.gears.length - run.gears} gear(s) no run ever touched`).toBe(level.gears.length);
+    });
+  },
+);

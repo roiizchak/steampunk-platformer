@@ -32,7 +32,10 @@ export type AudioCue =
   | 'hurt'
   | 'death'
   | 'footstep'
-  | 'complete';
+  | 'complete'
+  // Phase 14C: the dash's steam burst and the checkpoint valve, each replacing a borrowed cue.
+  | 'dash'
+  | 'checkpoint';
 
 /**
  * Edge → cue. **Declaration order is the emission order**, so a given tick always produces the same
@@ -69,6 +72,12 @@ export const AUDIO_CUES = {
    * `levelCompleted` therefore stays in `SILENT_EDGES`, with its own reason.
    */
   goalReached: 'complete',
+  // Phase 14: the air and wall jumps and the vent reuse the jump cue; the dash and the checkpoint have their own (14C).
+  airJumped: 'jump',
+  wallJumped: 'jump',
+  ventLaunched: 'jump',
+  dashed: 'dash',
+  checkpointReached: 'checkpoint',
 } as const satisfies Partial<Record<keyof TickEvents, AudioCue>>;
 
 /**
@@ -96,6 +105,8 @@ export const SILENT_EDGES = [
   'hitActive',
   'respawned',
   'levelCompleted',
+  // Phase 14B: the finishing swing already plays `kill` through `enemyKilled`; a second cue would stack.
+  'foremanDefeated',
 ] as const satisfies readonly (keyof TickEvents)[];
 
 /**

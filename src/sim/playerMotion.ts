@@ -56,6 +56,17 @@ import { stepHorizontal, stepVertical } from './player';
 import { frozen } from './hitstop';
 import type { InputSnapshot, TickEvents, World } from './types';
 import { windowOpen } from './windows';
+import {
+  AIR_JUMPS,
+  AIR_JUMP_RATIO,
+  DASH_BUFFER_TICKS,
+  DASH_COOLDOWN_TICKS,
+  DASH_SPEED,
+  DASH_TICKS,
+  WALL_KICK_RATIO,
+  WALL_KICK_VX,
+  WALL_SLIDE_MAX_VY,
+} from './pieces';
 
 /** The two locks `tick.ts` cached before step 5, passed in rather than re-derived here *(5.3)*. */
 export interface MotionLocks {
@@ -122,6 +133,12 @@ export function stepPlayerMotion(
   //    call — and `jumpCutPending` is untouched, so the cut is still available the instant the
   //    lock lifts, still rising and still holding: `hitstun-jump-cut.test.ts` pins that too.
   stepVertical(player, tuning, locks.hitstunLocked || input.jumpHeld);
+  //    6, widened (Phase 14): pushing into a wall while falling slides instead of dropping. The
+  //    contact is the one step 9 measured LAST tick, the same way step 7 reads last tick's `grounded`.
+  const { abilities, moves } = world;
+  if (abilities.wallJump && moves.wallDir !== 0 && locks.dir === moves.wallDir && player.vy > WALL_SLIDE_MAX_VY) {
+    player.vy = WALL_SLIDE_MAX_VY;
+  }
 
   // 7. Jump resolution. Both windows are tested BEFORE step 13 advances them, which is what makes
   //    the definition above true rather than one tick optimistic.
@@ -168,9 +185,65 @@ export function stepPlayerMotion(
     player.ticksSinceJumpPressed = tuning.jumpBufferTicks;
     player.ticksSinceGrounded = tuning.coyoteTicks;
     events.jumped = true;
+  } else if (bufferOpen && !locks.hitstunLocked && !locks.entryLocked && !player.grounded) {
+    //  7, widened (Phase 14). The ground/coyote jump did not fire, so the player is airborne with a
+    //  press in the buffer. A wall jump takes priority over an air jump: it is the move the player is
+    //  set up for when pressed against a wall, and it does not spend the boots.
+    if (abilities.wallJump && moves.wallDir !== 0) {
+      player.vy = -tuning.jumpVelocity * WALL_KICK_RATIO;
+      player.vx = -moves.wallDir * WALL_KICK_VX;
+      player.facing = moves.wallDir === 1 ? -1 : 1;
+      player.jumpCutPending = true;
+      moves.kickDir = moves.wallDir === 1 ? -1 : 1;
+      moves.ticksSinceWallKick = 0;
+      moves.airJumpsUsed = 0;
+      player.ticksSinceJumpPressed = tuning.jumpBufferTicks;
+      events.wallJumped = true;
+    } else if (abilities.doubleJump && moves.airJumpsUsed < AIR_JUMPS) {
+      player.vy = -tuning.jumpVelocity * AIR_JUMP_RATIO;
+      player.jumpCutPending = true;
+      moves.airJumpsUsed += 1;
+      player.ticksSinceJumpPressed = tuning.jumpBufferTicks;
+      events.airJumped = true;
+    }
   }
 
   // 8. Integrate — semi-implicit Euler, velocity already updated above, then position (vault 2.14).
+  // Phase 14B, the dash — inside 5-8 so it moves through integration and the 9 / 9b sweeps see both
+  // endpoints; it never teleports. It starts on the edge, holds vx at DASH_SPEED with no gravity for
+  // DASH_TICKS, and a hit or any jump ends it. Step 5 clamps the leftover speed back to runMax.
+  if (
+    moves.ticksSinceDashPressed < DASH_BUFFER_TICKS &&
+    abilities.dash &&
+    // Not on a tick a jump fired: the jump wins, and the buffered press dashes next tick.
+    !events.jumped &&
+    !events.airJumped &&
+    !events.wallJumped &&
+    !locks.hitstunLocked &&
+    !locks.entryLocked &&
+    moves.dashCooldown === 0 &&
+    moves.dashTicks === 0 &&
+    (player.grounded || !moves.airDashUsed)
+  ) {
+    moves.dashTicks = DASH_TICKS;
+    moves.ticksSinceDashPressed = DASH_BUFFER_TICKS;
+    moves.dashCooldown = DASH_COOLDOWN_TICKS;
+    moves.dashDir = locks.dir !== 0 ? locks.dir : player.facing;
+    if (!player.grounded) moves.airDashUsed = true;
+    events.dashed = true;
+  }
+  if (moves.dashTicks > 0) {
+    if (locks.hitstunLocked || locks.entryLocked || events.jumped || events.airJumped || events.wallJumped) {
+      moves.dashTicks = 0;
+    } else {
+      player.vx = moves.dashDir * DASH_SPEED;
+      // Airborne only: on the ground gravity must keep pressing the body into the floor, or step 9
+      // reads no contact and a ground dash publishes `leftGround` and spends coyote.
+      if (!player.grounded) player.vy = 0;
+      player.facing = moves.dashDir;
+    }
+  }
+
   player.x += player.vx;
   player.y += player.vy;
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SHIPPED_LEVEL_COUNT } from './tilemap-data-fixtures';
 import { DEFAULT_TUNING } from '../../src/sim/playerTuning';
 import { SCAVENGER } from '../../src/sim/enemies';
 
@@ -83,8 +84,9 @@ const MIN_MARGIN = 2;
 describe('shipped solids are thicker than one tick of travel (inventory 1b.6)', () => {
   const files = Object.entries(LEVELS);
 
-  it('reads all five shipped levels — an empty glob would make every check below vacuous', () => {
-    expect(files.length).toBe(5);
+  it('reads every shipped level — an empty glob would make every check below vacuous', () => {
+    // Phase 14: 15 when all three worlds ship; the count is the catalog's, never a literal guess.
+    expect(files.length).toBe(SHIPPED_LEVEL_COUNT);
   });
 
   it('the fastest per-tick travel is what this measures against, and it is vertical', () => {

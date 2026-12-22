@@ -40,7 +40,8 @@ import catalog from '../../public/assets/index.json';
  */
 const MIN_LOOP_VIEWS = 2;
 
-const LAYER_KEYS = ['bg-far', 'bg-mid', 'bg-near'] as const;
+// Phase 14: Worlds 2 and 3 add their own far layer; they scroll with the same mid and near.
+const LAYER_KEYS = ['bg-far', 'bg-mid', 'bg-near', 'bg-w2-far', 'bg-w3-far'] as const;
 
 const urlFor = (key: string): string | undefined =>
   (catalog.images as { key: string; url: string }[]).find((i) => i.key === key)?.url;

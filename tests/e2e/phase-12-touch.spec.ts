@@ -260,7 +260,9 @@ test.describe('the controls stop being touchable when they must not be touched',
     // **control** effect \u2014 so a route change is a defect only at a coordinate no live route
     // covers. Asserting `sceneKey` globally conflated \"the control is dead\" with \"nothing else
     // lives here\", and the second is not this criterion's claim.
-    const rows = await drawnZones(page, 'LevelSelect');
+    // Level ROWS only. A tap on a page-turn arrow changes the page, never the scene, so a spot under
+    // one still has to leave `sceneKey` at LevelSelect — it stays in the asserted set.
+    const rows = (await drawnZones(page, 'LevelSelect')).filter((z) => z.name.startsWith('row-'));
     const covered = (spot: { at: { x: number; y: number } }): boolean =>
       rows.some((r) => {
         const tl = toClient(rect, r.x, r.y);

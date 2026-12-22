@@ -41,7 +41,7 @@ const idle: InputSnapshot = {
   jumpHeld: false,
   jumpPressed: false,
   walkHeld: false,
-  attackPressed: false,
+  attackPressed: false, dashPressed: false,
 };
 
 describe('gear pickups — the count', () => {

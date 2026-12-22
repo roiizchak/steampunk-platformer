@@ -51,6 +51,11 @@ export interface LevelProgress {
   completed: boolean;
   /** The most gears collected in any single run of this level. Never decreases. */
   bestGears: number;
+  /**
+   * Phase 14: finished at least once without dying. OPTIONAL so a version-1 save written before
+   * Phase 14 still reads (a version bump would discard every save — `readProgress`).
+   */
+  flawless?: boolean;
 }
 
 export interface SaveData {
@@ -100,7 +105,7 @@ function cloneSave(save: SaveData): SaveData {
   const copy = emptyProgress();
   copy.lastLevel = save.lastLevel;
   for (const [id, entry] of Object.entries(save.levels)) {
-    copy.levels[id] = { completed: entry.completed, bestGears: entry.bestGears };
+    copy.levels[id] = { completed: entry.completed, bestGears: entry.bestGears, ...(entry.flawless ? { flawless: true } : {}) };
   }
   return copy;
 }
@@ -134,7 +139,7 @@ function readEntry(value: unknown): LevelProgress | null {
   const { completed, bestGears } = value;
   if (typeof completed !== 'boolean') return null;
   if (!isUsableGears(bestGears)) return null;
-  return { completed, bestGears };
+  return value.flawless === true ? { completed, bestGears, flawless: true } : { completed, bestGears };
 }
 
 /**
@@ -171,6 +176,7 @@ function mergeSaves(onDisk: SaveData, memory: SaveData): SaveData {
     merged.levels[id] = {
       completed: entry.completed || (seen?.completed ?? false),
       bestGears: Math.max(entry.bestGears, seen?.bestGears ?? 0),
+      ...(entry.flawless || seen?.flawless ? { flawless: true } : {}),
     };
   }
   merged.lastLevel = memory.lastLevel ?? onDisk.lastLevel;
@@ -276,7 +282,7 @@ export function writeProgress(storage: SettingsStorage | null, save: SaveData): 
     const levels: Record<string, unknown> = carriedOver(storage, save);
     // (`carriedOver` returns a prototype-less object, so the assignments below cannot hit a setter.)
     for (const [id, entry] of Object.entries(save.levels)) {
-      levels[id] = { completed: entry.completed, bestGears: entry.bestGears };
+      levels[id] = { completed: entry.completed, bestGears: entry.bestGears, ...(entry.flawless ? { flawless: true } : {}) };
     }
     storage?.setItem(
       PROGRESS_KEY,
@@ -335,13 +341,33 @@ export function recordCompletion(
   levelId: string,
   gearsCollected: number,
   gearsInLevel: number,
+  /** Phase 14: deaths on this run. A zero earns the "flawless" star, kept forever once earned. */
+  deaths?: number,
 ): SaveData {
   const earned = Math.min(Math.max(0, Math.floor(gearsCollected)), Math.max(0, gearsInLevel));
   const previous = save.levels[levelId];
+  const flawless = previous?.flawless === true || deaths === 0;
   save.levels[levelId] = {
     completed: true,
     bestGears: Math.max(previous?.bestGears ?? 0, earned),
+    ...(flawless ? { flawless: true } : {}),
   };
   save.lastLevel = levelId;
   return save;
+}
+
+/**
+ * Phase 14 star rank, 0–3: one for finishing, one for every gear, one for a run with no death. Each is
+ * kept once earned, so a replay can only add stars. `gearsInLevel` comes from the level, never the save.
+ */
+export function starsFor(save: SaveData, levelId: string, gearsInLevel: number): number {
+  const entry = save.levels[levelId];
+  if (entry === undefined || !entry.completed) return 0;
+  return 1 + (gearsInLevel > 0 && entry.bestGears >= gearsInLevel ? 1 : 0) + (entry.flawless === true ? 1 : 0);
+}
+
+/** Three marks, earned first: `★★☆`. */
+export function starMarks(stars: number): string {
+  const n = Math.min(Math.max(0, Math.floor(stars)), 3);
+  return '★'.repeat(n) + '☆'.repeat(3 - n);
 }

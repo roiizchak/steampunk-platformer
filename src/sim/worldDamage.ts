@@ -34,6 +34,7 @@
 import { HAZARD_DAMAGE, belowKillPlane, hazardHit } from './hazards';
 import { SCAVENGER, attackIsLive, overlapsScavenger } from './enemies';
 import { damagePlayer, killPlayer } from './combat';
+import { foeContact } from './foes';
 import { freezePair, frozen } from './hitstop';
 import { PLAYER_BOX, toWorld } from './player';
 import { projectileHit } from './projectiles';
@@ -263,6 +264,17 @@ export function applyWorldDamage(
 
   // One cue per event. A lethal hit is `died`, never both — otherwise the hurt sound plays over the
   // death sound on the one tick both are true, and the player hears the less important of the two.
+  // Phase 14B: drones and the Foreman (`foes.ts`) hurt on contact, with the same knockback.
+  const foe = foeContact(world.drones, world.foreman, box, world.scale);
+  if (foe !== null) {
+    const hit = damagePlayer(player, foe.damage);
+    if (hit && source === null) source = 'enemyContact';
+    landed = hit || landed;
+    if (hit && player.hp > 0) {
+      applyKnockback(player, foe.x);
+    }
+  }
+
   const died = landed && !wasDead && player.state === 'death';
   return { hurt: landed && !died, died, source: landed ? source : null };
 }

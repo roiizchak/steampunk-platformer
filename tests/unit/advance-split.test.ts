@@ -21,7 +21,7 @@ const idle: InputSnapshot = {
   jumpHeld: false,
   jumpPressed: false,
   walkHeld: false,
-  attackPressed: false,
+  attackPressed: false, dashPressed: false,
 };
 
 /** A gear sitting exactly where the grey-box player spawns, so tick 1 of any batch collects it. */

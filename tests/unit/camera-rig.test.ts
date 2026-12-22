@@ -38,6 +38,14 @@ function levelOf(widthPx: number, heightPx: number): LevelData {
     hazards: [],
     enemies: [],
     gears: [],
+    // Phase 14 pieces — found by this literal exactly as `goal` was.
+    abilities: { doubleJump: false, wallJump: false, dash: false },
+    checkpoints: [],
+    vents: [],
+    ledges: [],
+    intro: null,
+    drones: [],
+    foreman: null,
   };
 }
 

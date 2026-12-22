@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SHIPPED_LEVEL_COUNT } from './tilemap-data-fixtures';
 
 import { RENDER_SCALE, TILE_SIZE } from '../../src/game/constants';
 import { blockedAt, createScavenger, scavengerFooting, stepScavenger } from '../../src/sim/enemies';
@@ -262,7 +263,7 @@ const insideAnySolid = (x: number, feetY: number, solids: readonly Rect[]): Rect
 
 describe('the shipped levels — no scavenger ever ends inside a solid', () => {
   it('sweeps every scavenger in every level, chasing a player it can never reach', () => {
-    expect(LEVELS.length).toBe(5);
+    expect(LEVELS.length).toBe(SHIPPED_LEVEL_COUNT);
     let swept = 0;
     for (const [id, level] of LEVELS) {
       const footing = scavengerFooting(level.solids, SCALE);

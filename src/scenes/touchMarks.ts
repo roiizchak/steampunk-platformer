@@ -335,6 +335,23 @@ export function drawMarks(
     // the notch between the jaws, and the eye of the ring.
     rect(cx + d * r * 1.25, cy - d * r * 1.25, bar * 1.35, bar * 0.85, shadow, -45);
     disc(cx - d * r * 0.9, cy + d * r * 0.9, bar * 0.42, shadow);
+  } else if (target.id === 'dash') {
+    // Two chevrons, `>>`: the drawn stand-in until 14C ships a face.
+    for (const [ox, tone] of [
+      [o, shadow],
+      [0, ink],
+    ] as const) {
+      for (const dx of [-0.45, 0.45]) {
+        const x = cx + dx * r + ox;
+        const y = cy + ox;
+        out.push(
+          scene.add
+            .triangle(0, 0, x + r * 0.5, y, x - r * 0.4, y - r * 0.8, x - r * 0.4, y + r * 0.8, tone, 1)
+            .setName(target.id)
+            .setDepth(TOUCH_FACE_DEPTH),
+        );
+      }
+    }
   } else if (target.id === 'pause') {
     // ✅ **A gear**, at the owner's request — it was two bars, the universal pause glyph, on a
     // button that opens the level menu rather than pausing. A gear is what this game's settings

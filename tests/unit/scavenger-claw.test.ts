@@ -5,7 +5,7 @@
  * The seam is the criterion boundary, not a line count: `tick-world-damage.test.ts` is *the world
  * damaging the player* — hazards, the kill plane, projectiles, i-frames — and this is **one
  * creature's strike window**, which is a timing contract. Deliberately not a `-helpers` module that
- * one file imports, which `file-size.test.ts` names as the way to game this gate.
+ * one file imports, which `file-size.test.ts` (removed 2026-12-21) names as the way to game this gate.
  */
 
 import { describe, expect, it } from 'vitest';

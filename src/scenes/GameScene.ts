@@ -17,6 +17,7 @@ import {
   startDevScene,
 } from './gameDev';
 import { EnemyLayer } from './enemyLayer';
+import { PiecesLayer, addIntroSign } from './piecesLayer';
 import { bindPlayerKeys, sampleHeldKeys, type HeldKeys } from './gameInput';
 import { attachEffects, type EffectAttachment } from './gameEffects';
 import { attachHud } from './gameHud';
@@ -31,6 +32,7 @@ import { runGoalFlow } from './gameComplete';
 import { drawFrame } from './gameFrameDraw';
 import { drawGoal } from './goalLayer';
 import { createParallax, type ParallaxAttachment } from './gameParallax';
+import { worldOfLevel } from './menuPages';
 import { applyFeelVariant, registerAnimations } from './gamePlayerDraw';
 import { createSnapshot } from '../sim/input';
 import { createWorld } from '../sim/tick';
@@ -78,6 +80,8 @@ export class GameScene extends Phaser.Scene {
   private prevPlayer: Point | null = null;
   private playerSprite!: Phaser.GameObjects.Sprite;
   private enemies!: EnemyLayer;
+  /** Phase 14 level pieces: lifts, grates, conveyors, vents, checkpoints. */
+  private pieces!: PiecesLayer;
   private gears!: GearLayer;
   /** The parallel HUD scene. Optional at the type level: `launch` is async, so a frame can beat it. */
   private ui?: UIScene;
@@ -97,7 +101,7 @@ export class GameScene extends Phaser.Scene {
    */
   protected goalObject!: Phaser.GameObjects.GameObject;
   /** Bound and sampled in `src/scenes/gameInput.ts`; see `bindKeys`/`sampleHeldKeys` below. */
-  private held: HeldKeys = { left: [], right: [], jump: [], walk: [], attack: [] };
+  private held: HeldKeys = { left: [], right: [], jump: [], walk: [], attack: [], dash: [] };
   /**
    * DEV ONLY, every URL-flag overlay in one handle — `?tune=1`, `?probe=1`, `?pin=1`. One object
    * rather than three fields: a third would push this file past the 400-line cap, and splitting the
@@ -146,7 +150,7 @@ export class GameScene extends Phaser.Scene {
     // drawn frame between two different levels. `interpolatedPosition` also snaps on a leap, but
     // the honest reset is here rather than relying on that guard to catch a restart.
     this.prevPlayer = null;
-    this.held = { left: [], right: [], jump: [], walk: [], attack: [] };
+    this.held = { left: [], right: [], jump: [], walk: [], attack: [], dash: [] };
     // 🔴 And the input flag, which finishing a level turns OFF. Phaser reuses the scene INSTANCE
     // across `scene.start`, so without this line level-02 opens with the character frozen and only a
     // page reload recovers — the whole game after level-01 is unplayable. Found by the Phase 8
@@ -172,7 +176,7 @@ export class GameScene extends Phaser.Scene {
     this.input$ = createSnapshot();
 
     // Layer specs live engine-free in `src/render/parallaxRig.ts`; `gameParallax.ts` applies them.
-    this.parallax = createParallax(this);
+    this.parallax = createParallax(this, worldOfLevel(this.levelKey));
     // The tileset/layer resolution and the brass-cap surface rule live in `gameLevelDraw.ts`.
     this.groundLayer = drawLevelLayer(this, level, this.levelKey);
     // Phase 8: the exit, drawn from the SAME rect step 9d triggers on. Codex's plan review found the
@@ -188,10 +192,13 @@ export class GameScene extends Phaser.Scene {
 
     this.enemies = new EnemyLayer(this, this.world);
     this.enemies.create();
+    this.pieces = new PiecesLayer(this, this.world);
+    this.pieces.create();
+    addIntroSign(this, level.intro, level.spawn, this.game.device.input.touch);
 
     // Phase 6: the HUD is a PARALLEL scene, not objects on this display list — see `UIScene` for
     // why that removes vault 6.1's reciprocal-ignore-list hazard instead of managing it.
-    ({ ui: this.ui, gears: this.gears, banner: this.banner } = attachHud(this, this.world, () => this.helpText(), { input$: this.input$, isPlayerInputEnabled: () => this.playerInputEnabled, openLevelSelect: () => openLevelSelect(this) }));
+    ({ ui: this.ui, gears: this.gears, banner: this.banner } = attachHud(this, this.world, () => this.helpText(), { input$: this.input$, isPlayerInputEnabled: () => this.playerInputEnabled, openLevelSelect: () => openLevelSelect(this), dash: this.world.abilities.dash }));
 
     // Phase 7. A plain module, not a scene, and torn down in `BootScene.init()` rather than from a
     // SHUTDOWN handler here — `src/game/audio.ts` carries the reasoning, which is Phase 6's HUD
@@ -312,7 +319,7 @@ export class GameScene extends Phaser.Scene {
       feelTuner: import.meta.env.DEV
         ? (devSeam('__DEVSEAM_GameScene_feelTunerPass__'), this.dev.feelTuner)
         : undefined,
-      effects: this.effects, ui: this.ui, gears: this.gears, enemies: this.enemies,
+      effects: this.effects, ui: this.ui, gears: this.gears, enemies: this.enemies, pieces: this.pieces,
       parallax: this.parallax?.images ?? [], motionProbe: this.dev.motionProbe, deltaMs: delta,
       pinProbe: this.dev.pinProbe, ticks, dropped: drain.dropped, publish: publishWorldState,
     });

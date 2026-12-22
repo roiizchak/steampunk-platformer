@@ -34,7 +34,7 @@ export interface ParallaxAttachment {
   destroy(): void;
 }
 
-export function createParallax(scene: Phaser.Scene): ParallaxAttachment {
+export function createParallax(scene: Phaser.Scene, world = 0): ParallaxAttachment {
   /**
    * 🔴 **Sized from the LIVE view, not from `GAME_WIDTH`.**
    *
@@ -47,10 +47,11 @@ export function createParallax(scene: Phaser.Scene): ParallaxAttachment {
    * `build-world.mjs` mirroring each layer so the join and the end wrap repeat a source column
    * exactly. A wider box simply shows more of a loop that was always there.
    */
-  const images = parallaxLayers().map(({ key, factor, depth }) => {
+  const images = parallaxLayers(world).map(({ key, factor, depth }) => {
     const { width, height } = scene.scale.gameSize;
     const image = scene.add
-      .tileSprite(0, 0, width, height, key)
+      // A world backdrop that failed to load falls back to World 1's, never to a black frame.
+      .tileSprite(0, 0, width, height, key.startsWith('bg-w') && !scene.textures.exists(key) ? 'bg-far' : key)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(depth);

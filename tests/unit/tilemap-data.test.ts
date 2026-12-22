@@ -19,6 +19,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { AIR_JUMP_RATIO } from '../../src/sim/pieces';
 import { CAMERA_ZOOM, GAME_HEIGHT, GAME_WIDTH, TILE_SIZE } from '../../src/game/constants';
 import { describeLevelProblem, parseLevel } from '../../src/game/tilemap';
 import { ticksToMs } from '../../src/sim/index';
@@ -190,14 +191,25 @@ describe('world extent, measured not assumed (criterion 3.5, vault 3.2)', () => 
     // Distinct surface heights, top-most first. A player climbs them in order.
     const tops = [...new Set(level.solids.map((s) => s.y))].sort((a, b) => b - a);
     expect(tops.length).toBeGreaterThan(1);
+    // Phase 14: a level that grants the air jump reaches 1 + AIR_JUMP_RATIO² of the apex, and a vent
+    // throws launch² / 2g. Which rise is climbed HOW is the auto-player's proof; this is the ceiling.
+    const g = DEFAULT_TUNING.gravity;
+    // A wall kick climbs any face it can grip, so with the gauntlets the ceiling is the tallest solid
+    // plus one jump off its top: a rise taller than every wall in the level is still red.
+    const air = feel.apexPx * (level.abilities.doubleJump ? 1 + AIR_JUMP_RATIO ** 2 : 1);
+    const reach = Math.max(
+      air,
+      ...level.vents.map((v) => (v.launch * v.launch) / (2 * g)),
+      level.abilities.wallJump ? Math.max(...level.solids.map((s) => s.h)) + air : 0,
+    );
 
     for (let i = 1; i < tops.length; i += 1) {
       const rise = tops[i - 1]! - tops[i]!;
       expect(
         rise,
         `a ${rise}px rise (${(rise / TILE_SIZE).toFixed(2)} tiles) exceeds the measured ` +
-          `${feel.apexPx}px apex (${(feel.apexPx / TILE_SIZE).toFixed(2)} tiles) — unreachable`,
-      ).toBeLessThanOrEqual(feel.apexPx);
+          `${reach.toFixed(1)}px reach (${(reach / TILE_SIZE).toFixed(2)} tiles) — unreachable`,
+      ).toBeLessThanOrEqual(reach);
     }
   });
 });

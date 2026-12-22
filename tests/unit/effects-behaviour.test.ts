@@ -256,7 +256,7 @@ describe('a landing inside a MULTI-TICK frame still reaches the emitters', () =>
     jumpHeld: false,
     jumpPressed: false,
     walkHeld: false,
-    attackPressed: false,
+    attackPressed: false, dashPressed: false,
   });
 
   /**

@@ -34,7 +34,7 @@
 
 import Phaser from 'phaser';
 import type { AssetCatalog } from '../game/assetCatalog';
-import { recordCompletion, readProgress, safeLocalStorage, writeProgress } from '../game/save';
+import { recordCompletion, readProgress, safeLocalStorage, writeProgress, starMarks, starsFor } from '../game/save';
 import { nextLevelId } from '../sim/progress';
 import { shouldRunCompletion } from './completionGate';
 import { animateGoalReached } from './goalLayer';
@@ -79,7 +79,7 @@ export function onLevelCompleted(ctx: CompletionContext): void {
   // earned the unlock. `readProgress` is re-read rather than reusing whatever `pickLevel` saw: the
   // player may have finished a level in another tab, and the write must not roll that back.
   const storage = safeLocalStorage();
-  const save = recordCompletion(readProgress(storage), levelId, world.gearsCollected, total);
+  const save = recordCompletion(readProgress(storage), levelId, world.gearsCollected, total, world.deaths);
   writeProgress(storage, save);
 
   // 🔴 `animateGoalReached` used to be called here and is not any more *(inventory 2.6)*. This
@@ -87,7 +87,14 @@ export function onLevelCompleted(ctx: CompletionContext): void {
   // after the courier finished fading out — so the exit's flourish played over an empty doorway.
   // `GameScene.update()` fires it on the `goalReached` arrival edge instead.
   ctx.ui?.levelComplete(
-    panelText(save.levels[levelId]?.bestGears ?? 0, world, total, next, scene.game.device.input.touch),
+    panelText(
+      save.levels[levelId]?.bestGears ?? 0,
+      world,
+      total,
+      next,
+      scene.game.device.input.touch,
+      starsFor(save, levelId, total),
+    ),
   );
   bindContinue(scene, next);
 }
@@ -105,8 +112,10 @@ function panelText(
   total: number,
   next: string | null,
   touch: boolean,
+  stars = 0,
 ): LevelCompleteInfo {
   return {
+    stars: `${starMarks(stars)}   finish · all gears · no death`,
     title: next === null ? 'ALL LEVELS COMPLETE' : 'LEVEL COMPLETE',
     gears: `${world.gearsCollected} / ${total} gears`,
     best: `best ${best} / ${total}`,

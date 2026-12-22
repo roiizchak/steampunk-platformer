@@ -79,7 +79,8 @@ function textFilesUnder(dir: string, out: string[] = []): string[] {
  * A vacuity guard three times looser than its own subject is not a guard (brief B, finding 8).
  * Adding a shipped text file is a deliberate act and updating this number is part of it.
  */
-const EXPECTED_TEXT_FILES = 19;
+// Phase 14: +5 for World 2 (level-06..10), +5 for World 3 (level-11..15).
+const EXPECTED_TEXT_FILES = 29;
 
 describe('shipped text assets are LF', () => {
   // ⚠️ `index.html` lives at the REPO ROOT, not under `public/` — it is the one shipped file Vite

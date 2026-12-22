@@ -38,6 +38,7 @@ import type { GearLayer } from './gearLayer';
 import type { UIScene } from './UIScene';
 import type { PinProbe } from './devPinProbe';
 import type { MotionProbe } from './devMotionProbe';
+import type { PiecesLayer } from './piecesLayer';
 import type { World } from '../sim/types';
 
 export interface FrameDrawContext {
@@ -52,6 +53,8 @@ export interface FrameDrawContext {
   ui?: UIScene;
   gears: GearLayer;
   enemies: EnemyLayer;
+  /** Phase 14 level pieces. REQUIRED, so a scene that forgets to hand it over does not typecheck. */
+  pieces: PiecesLayer;
   parallax: ParallaxImage[];
   /** DEV ONLY, and driven by the RAW millisecond delta rather than by whole ticks. */
   motionProbe?: MotionProbe;
@@ -75,6 +78,8 @@ export function drawFrame(ctx: FrameDrawContext): void {
   ctx.ui?.render(ctx.world, ctx.camera);
   ctx.gears.sync();
   ctx.enemies.sync(renderAlpha(ctx.accumulatorMs));
+  // Blended like the enemies: a lift drawn at raw tick positions jitters under a blended rider.
+  ctx.pieces.update(renderAlpha(ctx.accumulatorMs));
   // After the camera has followed, not before — see the header.
   renderParallax(ctx.parallax, ctx.camera.scrollX);
   ctx.motionProbe?.update(ctx.deltaMs);

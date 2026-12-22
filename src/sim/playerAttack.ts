@@ -33,6 +33,7 @@
 
 import { ATTACK, hitWindowOpen } from './combat';
 import { SCAVENGER_BOX, SENTRY_BOX, type Scavenger, type Sentry } from './enemies';
+import { DRONE_BOX, FOREMAN_BOX } from './foes';
 import { toWorld } from './player';
 import { freezeOne, freezePair, type Freezable } from './hitstop';
 import type { LocalBox, Rect, World } from './types';
@@ -218,6 +219,13 @@ export function applyPlayerAttack(world: World): PlayerAttackResult {
   }
   for (const scavenger of world.enemies.scavengers as Scavenger[]) {
     strike(scavenger, SCAVENGER_BOX);
+  }
+  // Phase 14B foes (`foes.ts`) — the same strike, the same hit-stop, the same `hitLanded`/`enemyKilled`.
+  for (const drone of world.drones) {
+    strike(drone, DRONE_BOX);
+  }
+  if (world.foreman !== null) {
+    strike(world.foreman, FOREMAN_BOX);
   }
 
   return { hits, kills };

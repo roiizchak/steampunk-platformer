@@ -115,7 +115,8 @@ test('12.1 the whole journey, driven only by touch', async ({ page }) => {
   });
 
   const menuRects = await canvasRect(page);
-  const rows = await drawnZones(page, 'LevelSelect');
+  // Phase 14: the page-turn arrows ride in the same route; this journey taps a LEVEL row.
+  const rows = (await drawnZones(page, 'LevelSelect')).filter((z) => z.name.startsWith('row-'));
   expect(rows.length, 'the level menu has no touch targets').toBeGreaterThan(0);
   expect(
     rows.map((r) => r.name).sort(),

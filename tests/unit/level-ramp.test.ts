@@ -36,7 +36,7 @@ import { parseLevel, type LevelData } from '../../src/game/tilemap';
 import { derivedFeel } from '../../src/sim/derived';
 import { DEFAULT_TUNING } from '../../src/sim/player';
 import { ticksToMs } from '../../src/sim/index';
-import { SHIPPED_ENTRIES } from './tilemap-data-fixtures';
+import { WORLD_1_ENTRIES } from './tilemap-data-fixtures';
 
 const FEEL = derivedFeel(DEFAULT_TUNING, ticksToMs);
 
@@ -49,7 +49,8 @@ const FEEL = derivedFeel(DEFAULT_TUNING, ticksToMs);
  */
 const CLEARABLE_GAP_PX = 288;
 
-const LEVELS: [string, LevelData][] = SHIPPED_ENTRIES.map(([id, raw]) => [
+// Phase 14: World 1 only — see WORLD_1_ENTRIES for why.
+const LEVELS: [string, LevelData][] = WORLD_1_ENTRIES.map(([id, raw]) => [
   id,
   parseLevel(id, JSON.parse(raw) as unknown),
 ]);

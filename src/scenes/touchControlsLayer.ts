@@ -48,7 +48,7 @@
  * would move the player instead.
  */
 
-import { latchAttackPress, latchJumpPress } from '../sim/input';
+import { latchAttackPress, latchDashPress, latchJumpPress } from '../sim/input';
 import {
   type TouchId,
   type TouchTarget,
@@ -225,6 +225,7 @@ export class TouchControlsLayer {
     this.contacts.cancelAll();
     this.unwatchGameScene();
     this.binding = binding;
+    this.syncDash();
     if (binding) {
       for (const event of [SCENE_PAUSE, SCENE_SLEEP, SCENE_SHUTDOWN, SCENE_DESTROY]) {
         binding.gameScene.events.on(event, this.onLoseEverything, this);
@@ -311,7 +312,31 @@ export class TouchControlsLayer {
 
   private plan(): TouchTarget[] {
     const { width, height } = this.scene.scale.gameSize;
-    return touchLayout(width, height);
+    return touchLayout(width, height, this.binding?.dash === true);
+  }
+
+  /**
+   * Phase 14B: build or drop the dash button when the bound level changes. Only after `create()`
+   * (no controls yet means `create()` will read `plan()` itself). The button is LAST in `plan()`, so
+   * `refresh()`'s index zip still lines up; `isLive` and `placedFor` are reset so the next refresh
+   * places it and applies the live state to it rather than early-outing.
+   */
+  private syncDash(): void {
+    if (this.controls.length === 0) return;
+    const want = this.binding?.dash === true;
+    const has = this.controls[this.controls.length - 1]?.id === 'dash';
+    if (want && !has) {
+      const target = this.plan()[this.controls.length];
+      if (target) this.controls.push(this.build(target));
+    } else if (!want && has) {
+      const control = this.controls.pop()!;
+      control.zone.destroy();
+      for (const face of control.faces) face.destroy();
+    } else {
+      return;
+    }
+    this.isLive = false;
+    this.placedFor = { w: -1, h: -1 };
   }
 
   private unwatchGameScene(): void {
@@ -375,6 +400,7 @@ export class TouchControlsLayer {
     // resting on attack while the other taps it is asking for two swings.
     if (id === 'jump') latchJumpPress(this.binding.input$);
     else if (id === 'attack') latchAttackPress(this.binding.input$);
+    else if (id === 'dash') latchDashPress(this.binding.input$);
     else if (id === 'pause' && firstHolder) this.binding.openLevelSelect();
     // `left` and `right` are levels; `TouchContacts` already holds them and `applyHeld` reads them.
   }

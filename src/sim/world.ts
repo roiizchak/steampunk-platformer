@@ -1,3 +1,4 @@
+import { type DroneSpec, type ForemanSpec, droneFrom, foremanFrom } from './foes';
 /**
  * World construction — split out of `tick.ts` (which holds the numbered tick-step order, the
  * thing that file must stay under 400 lines to keep readable) because this is world
@@ -13,6 +14,14 @@ import { type EnemySpawn, spawnEnemies } from './enemies';
 import { type WorldBounds } from './hazards';
 import { type GearSpawn, spawnGears } from './pickups';
 import { createRng } from './rng';
+import {
+  type Abilities,
+  type CheckpointSim,
+  type LedgeSim,
+  type VentSim,
+  NO_ABILITIES,
+  freshMoves,
+} from './pieces';
 import type { Rect, World } from './types';
 
 /**
@@ -110,6 +119,41 @@ export interface CreateWorldOptions {
    * fixtures call `createWorld({ seed, scale })` and none of them should have to say "unchanged".
    */
   hitstopScale?: number;
+  /* --- Phase 14. All optional, all default to none: a World-1 world is built exactly as before. --- */
+  abilities?: Abilities;
+  checkpoints?: readonly Rect[];
+  vents?: readonly VentSpec[];
+  ledges?: readonly LedgeSpec[];
+  /** Phase 14B foes. */
+  drones?: readonly DroneSpec[];
+  foreman?: ForemanSpec | null;
+}
+
+/** A vent as a level authors it. See `VentSim`. */
+export type VentSpec = Omit<VentSim, never>;
+
+/** A ledge as a level authors it: its start rect, travel, timing, belt and crumble. See `LedgeSim`. */
+export interface LedgeSpec extends Rect {
+  travelX?: number;
+  travelY?: number;
+  period?: number;
+  offset?: number;
+  belt?: number;
+  crumbleTicks?: number;
+  respawnTicks?: number;
+}
+
+function ledgeFrom(spec: LedgeSpec): LedgeSim {
+  return {
+    x: spec.x, y: spec.y, w: spec.w, h: spec.h,
+    x0: spec.x, y0: spec.y,
+    travelX: spec.travelX ?? 0, travelY: spec.travelY ?? 0,
+    period: spec.period ?? 0, offset: spec.offset ?? 0,
+    dx: 0, dy: 0,
+    belt: spec.belt ?? 0,
+    crumbleTicks: spec.crumbleTicks ?? 0, respawnTicks: spec.respawnTicks ?? 0,
+    crumbleStart: -1, goneUntil: -1,
+  };
 }
 
 export function createWorld({
@@ -123,6 +167,12 @@ export function createWorld({
   gears,
   goal,
   hitstopScale,
+  abilities,
+  checkpoints,
+  vents,
+  ledges,
+  drones,
+  foreman,
 }: CreateWorldOptions): World {
   if (!(scale > 0) || !Number.isFinite(scale)) {
     throw new Error(`createWorld: scale must be a finite number greater than 0, got ${scale}`);
@@ -162,6 +212,14 @@ export function createWorld({
     tuning,
     scale,
     hitstopScale: hitstopScale ?? 1,
+    abilities: { ...(abilities ?? NO_ABILITIES) },
+    moves: freshMoves(),
+    deaths: 0,
+    checkpoints: (checkpoints ?? []).map((r): CheckpointSim => ({ x: r.x, y: r.y, w: r.w, h: r.h, reached: false })),
+    vents: (vents ?? []).map((v) => ({ ...v })),
+    ledges: (ledges ?? []).map(ledgeFrom),
+    drones: (drones ?? []).map(droneFrom),
+    foreman: foreman ? foremanFrom(foreman) : null,
     player: {
       x: spawn?.x ?? SPAWN_X,
       y: spawn?.y ?? SPAWN_Y,

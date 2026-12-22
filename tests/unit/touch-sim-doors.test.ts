@@ -14,7 +14,10 @@ import { describe, expect, it } from 'vitest';
 
 import { createSnapshot } from '../../src/sim/input';
 import { INPUT_POINTER_UP, INPUT_POINTER_UP_OUTSIDE } from '../../src/scenes/engineLiterals';
+import { TouchControlsLayer } from '../../src/scenes/touchControlsLayer';
+import { touchLayout } from '../../src/render/touchLayout';
 import { live } from './touchLive';
+import { makeTouchScene } from './touchSceneFake';
 
 describe('TouchControlsLayer feeds the sim through the existing doors', () => {
   it('latches the jump EDGE on a press, and holds the jump LEVEL while down', () => {
@@ -94,5 +97,54 @@ describe('TouchControlsLayer feeds the sim through the existing doors', () => {
     layer.refresh();
     scene.press('jump', 1);
     expect([input$.jumpPressed, layer.held().jump]).toEqual([false, false]);
+  });
+});
+
+describe('14.17 the dash button exists only in a level that grants the dash', () => {
+  function bound(dash: boolean, createFirst = true) {
+    const scene = makeTouchScene();
+    const input$ = createSnapshot();
+    const layer = new TouchControlsLayer(scene.scene, true);
+    const binding = (d: boolean) => ({
+      input$,
+      gameScene: scene.gameScene,
+      isGameRunning: () => scene.gameStatusRunning,
+      isPlayerInputEnabled: () => scene.playerInputEnabled,
+      openLevelSelect: () => {},
+      dash: d,
+    });
+    if (createFirst) layer.create();
+    layer.bind(binding(dash));
+    if (!createFirst) layer.create();
+    layer.refresh();
+    return { scene, input$, layer, rebind: (d: boolean) => (layer.bind(binding(d)), layer.refresh()) };
+  }
+  const liveDash = (scene: ReturnType<typeof makeTouchScene>) => scene.zones.filter((z) => z.id === 'dash' && !z.destroyed);
+
+  it('latches the dash EDGE through latchDashPress, bound before or after create()', () => {
+    for (const createFirst of [true, false]) {
+      const { scene, input$ } = bound(true, createFirst);
+      expect(liveDash(scene), `createFirst=${createFirst}`).toHaveLength(1);
+      const want = touchLayout(1920, 1080, true).find((t) => t.id === 'dash')!;
+      expect(liveDash(scene)[0]).toMatchObject({ x: want.x, y: want.y });
+      scene.press('dash', 1);
+      expect(input$.dashPressed).toBe(true);
+    }
+  });
+
+  it('a level without the dash has no button, and moving to one drops it', () => {
+    const a = bound(false);
+    expect(liveDash(a.scene)).toHaveLength(0);
+    const b = bound(true);
+    b.rebind(false);
+    expect(liveDash(b.scene), 'the dash button outlived its level').toHaveLength(0);
+    b.rebind(true);
+    expect(liveDash(b.scene)).toHaveLength(1);
+    b.scene.press('dash', 3);
+    expect(b.input$.dashPressed).toBe(true);
+  });
+
+  it('keeps the six shipped controls where they were', () => {
+    expect(touchLayout(1920, 1080, true).slice(0, 6)).toEqual(touchLayout(1920, 1080));
   });
 });

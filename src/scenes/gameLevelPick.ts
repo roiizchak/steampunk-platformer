@@ -184,6 +184,12 @@ export function worldOptionsFor(level: LevelData): CreateWorldOptions {
     enemies: level.enemies,
     gears: level.gears,
     goal: level.goal,
+    abilities: level.abilities,
+    checkpoints: level.checkpoints,
+    vents: level.vents,
+    ledges: level.ledges,
+    drones: level.drones,
+    foreman: level.foreman,
     hitstopScale: hitstopScaleFromSearch(globalThis.location?.search ?? ''),
   };
 }

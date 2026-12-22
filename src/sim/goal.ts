@@ -94,6 +94,7 @@
  */
 
 import { containedInGoal, overlapsGoal } from './goalGeometry';
+import { foremanAlive } from './foes';
 import type { World } from './types';
 
 export { containedInGoal, overlapsGoal } from './goalGeometry';
@@ -245,7 +246,8 @@ export function goalEntryDir(world: World): -1 | 0 | 1 {
  * or dead.
  */
 function entryBlocked(world: World): boolean {
-  return !overlapsGoal(world) || world.player.state === 'hurt' || world.goalEntryBlocked;
+  // Phase 14B: the boss level's door stays shut while the Foreman stands.
+  return !overlapsGoal(world) || world.player.state === 'hurt' || world.goalEntryBlocked || foremanAlive(world.foreman);
 }
 
 /**

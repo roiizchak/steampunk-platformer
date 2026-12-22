@@ -32,6 +32,7 @@ export function createSnapshot(): InputSnapshot {
     jumpPressed: false,
     walkHeld: false,
     attackPressed: false,
+    dashPressed: false,
   };
 }
 
@@ -78,5 +79,17 @@ export function latchAttackPress(input: InputSnapshot): void {
 export function consumeAttackPress(input: InputSnapshot): boolean {
   const pressed = input.attackPressed;
   input.attackPressed = false;
+  return pressed;
+}
+
+/** Record that dash went down this frame. The one door for arming this edge (vault 2.6). */
+export function latchDashPress(input: InputSnapshot): void {
+  input.dashPressed = true;
+}
+
+/** Take the dash edge if there is one. The ONLY way it is cleared — by step 2 of a tick (vault 2.4). */
+export function consumeDashPress(input: InputSnapshot): boolean {
+  const pressed = input.dashPressed;
+  input.dashPressed = false;
   return pressed;
 }

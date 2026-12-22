@@ -124,7 +124,7 @@
  * `tests/unit/coyote-time.test.ts`, is the fix.
  */
 
-import { consumeAttackPress, consumeJumpPress } from './input';
+import { consumeAttackPress, consumeDashPress, consumeJumpPress } from './input';
 import { PLAYER_BOX, advanceStride, resolveCollisions, resolveState } from './player';
 import { deathWindowClosed, movementLocked, respawnPlayer, stepCombat } from './combat';
 import { releaseAggro } from './enemies';
@@ -135,11 +135,19 @@ import { stepEnemies } from './enemyTurn';
 import { goalEntryDir, stepGoalEntry } from './goal';
 import { clampToBounds } from './hazards';
 import { collectGears } from './pickups';
+import { foremanAlive, stepDrones, stepForeman } from './foes';
 import { applyPlayerAttack } from './playerAttack';
 import { stepPlayerMotion } from './playerMotion';
 import { applyWorldDamage } from './worldDamage';
 import { nextFloat } from './rng';
 import type { InputSnapshot, TickEvents, World } from './types';
+import {
+  WALL_KICK_LOCK_TICKS,
+  freshMoves,
+  landOnLedges,
+  measureWall,
+  stepCheckpointsAndVents,
+  stepLedges, DASH_BUFFER_TICKS } from './pieces';
 
 export { GREY_BOX_SOLIDS, createWorld } from './world';
 export type { CreateWorldOptions } from './world';
@@ -175,6 +183,11 @@ export function tick(world: World, input: InputSnapshot): TickEvents {
 
   // 2. Consume input edges. Cleared HERE, by a tick taking it — never because a tick ran (2.4).
   const jumpPressed = consumeJumpPress(input);
+  // Phase 14B: consumed HERE, unconditionally — a lock that skipped the consume would leave the edge
+  // latched, and the dash would fire the instant the lock lifted (the 4b `entryLocked` trap).
+  // It arms a short BUFFER, like the jump's: a press on a tick that cannot take it (a jump fired, a
+  // hit-stop freeze, the cooldown's last ticks) still dashes on the first tick that can.
+  if (consumeDashPress(input)) world.moves.ticksSinceDashPressed = 0;
 
   // 3. Arm the jump-buffer window.
   if (jumpPressed) {
@@ -227,7 +240,21 @@ export function tick(world: World, input: InputSnapshot): TickEvents {
       releaseAggro(scavenger);
     }
     events.respawned = true;
+    // Phase 14: a respawn also clears the move state (air jumps, wall contact, the ledge ridden).
+    world.moves = freshMoves();
+    world.deaths += 1;
   }
+
+  //    4d. Level pieces (Phase 14): lifts and conveyors move and carry their rider; crumbling
+  //        grates count down. Lettered, not numbered. No-op when the level has no ledges.
+  if (world.ledges.length > 0) {
+    stepLedges(world);
+  }
+
+  //    4e. Foes (Phase 14B): drones fly their paths, the Foreman walks, winds up, charges, stands dazed.
+  //        Each holds while frozen. No-op when the level has none.
+  if (world.drones.length > 0) stepDrones(world.drones, world.tickCount);
+  if (world.foreman !== null) stepForeman(world.foreman, player.x, world.tickCount, world.scale);
 
   // `dir` and the jump gate below are both read here, AFTER step 4b, so `movementLocked` reads
   // this tick's post-advance `combatCounter` (W3) rather than last tick's. Neither is itself a
@@ -240,11 +267,15 @@ export function tick(world: World, input: InputSnapshot): TickEvents {
   // at 9d of the same tick the hit lands, so the override covers that one tick and nothing after it.
   // Called out because it is a Phase 5 combat rule bent by a Phase 8 feature, and both gate reviews
   // flagged that no header said so.
+  // Phase 14: for `WALL_KICK_LOCK_TICKS` after a wall jump the kick steers, not the stick.
+  const kickLocked = world.moves.ticksSinceWallKick < WALL_KICK_LOCK_TICKS;
   const dir: -1 | 0 | 1 = entryLocked
     ? goalEntryDir(world)
     : hitstunLocked
       ? 0
-      : input.left === input.right
+      : kickLocked
+        ? world.moves.kickDir
+        : input.left === input.right
         ? 0
         : input.right
           ? 1
@@ -273,13 +304,22 @@ export function tick(world: World, input: InputSnapshot): TickEvents {
   // Captured BEFORE the resolve zeroes it; step 10 stamps it. `playerSim.ts` has the argument.
   const impactVy = player.vy;
   player.grounded = resolveCollisions(player, world.solids, world.scale, previousX, previousY);
+  //    Phase 14, widening step 9: one-way ledges land the body after the static resolve, and the
+  //    wall contact step 6/7 of the NEXT tick read is measured here.
+  if (world.ledges.length > 0) {
+    const onLedge = landOnLedges(world, previousY);
+    player.grounded = player.grounded || onLedge;
+  }
+  world.moves.wallDir = world.abilities.wallJump && !player.grounded ? measureWall(player, world.solids, world.scale) : 0;
   const boundsClamped = clampToBounds(player, world.bounds, (PLAYER_BOX.w / 2) * world.scale);
 
   // 9b. World-geometry damage — hazards, the kill plane, enemy contact and projectiles.
   //     Evaluated HERE and not at step 4, because a swept hazard test needs both endpoints of this
   //     tick's motion. `worldDamage.ts` carries the full reasoning and the price that buys.
   //     🔴 The swing resolves FIRST — owner ruling, `tests/unit/tick-9b-order.test.ts` (inventory 1b.3).
+  const foremanWasAlive = foremanAlive(world.foreman);
   const swing = applyPlayerAttack(world);
+  events.foremanDefeated = foremanWasAlive && !foremanAlive(world.foreman);
   events.hitLanded = swing.hits > 0;
   events.enemyKilled = swing.kills > 0;
 
@@ -309,10 +349,20 @@ export function tick(world: World, input: InputSnapshot): TickEvents {
   }
   events.goalReached = entryWas === null && world.goalEntryTicks !== null;
 
+  // 9e. Checkpoints and vents (Phase 14), after 9d and reading the resolved body. No-op when empty.
+  if (world.checkpoints.length > 0 || world.vents.length > 0) {
+    const points = stepCheckpointsAndVents(world);
+    events.checkpointReached = points.checkpoint;
+    events.ventLaunched = points.vent;
+  }
+
   // 10. Window arming. Opening coyote requires having WALKED off — a jump closed the window at
   //     step 8 and must not reopen it here, or every jump would buy a second one in mid-air.
   let coyoteArmedThisTick = false;
   if (player.grounded) {
+    // Phase 14: landing restores the steam boots' air jump, and the flight's air dash.
+    world.moves.airJumpsUsed = 0;
+    world.moves.airDashUsed = false;
     player.ticksSinceGrounded = 0;
     coyoteArmedThisTick = true;
     if (!wasGrounded) {
@@ -353,6 +403,14 @@ export function tick(world: World, input: InputSnapshot): TickEvents {
   //     moved, the NUMBERING did not, exactly as steps 5-8 did into `playerMotion.ts`. Every word
   //     of the reasoning went with it.
   advanceTickWindows(player, tuning, coyoteArmedThisTick, events.landed, motionRan);
+  //     Phase 14: the wall-kick lock is a window counter too, and it advances here with the others.
+  if (motionRan && world.moves.ticksSinceWallKick < WALL_KICK_LOCK_TICKS) {
+    world.moves.ticksSinceWallKick += 1;
+  }
+  //     Phase 14B: the dash and its cooldown, frozen with everything else in hit-stop.
+  if (motionRan && world.moves.dashTicks > 0) world.moves.dashTicks -= 1;
+  if (motionRan && world.moves.dashCooldown > 0) world.moves.dashCooldown -= 1;
+  if (motionRan && world.moves.ticksSinceDashPressed < DASH_BUFFER_TICKS) world.moves.ticksSinceDashPressed += 1;
 
   // The trace seam. Emitted HERE, before step 14, so `world.tickCount` is still the tick that just
   // ran — read after the increment, every incident is filed against the wrong tick. The payload is

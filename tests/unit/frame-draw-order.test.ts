@@ -124,6 +124,11 @@ function fakeContext(): { ctx: FrameDrawContext; order: string[] } {
         order.push('enemies');
       },
     } as unknown as FrameDrawContext['enemies'],
+    pieces: {
+      update() {
+        order.push('pieces');
+      },
+    } as unknown as FrameDrawContext['pieces'],
     parallax: [],
     motionProbe: {
       update() {
@@ -149,7 +154,7 @@ describe('drawFrame — the extraction has a draw path (CLAUDE.md §2)', () => {
   it('calls every subsystem exactly once', () => {
     const { ctx, order } = fakeContext();
     drawFrame(ctx);
-    for (const key of ['effects', 'ui', 'gears', 'enemies', 'probe', 'publish']) {
+    for (const key of ['effects', 'ui', 'gears', 'enemies', 'pieces', 'probe', 'publish']) {
       expect(order.filter((x) => x === key).length, `${key} was not drawn exactly once`).toBe(1);
     }
   });

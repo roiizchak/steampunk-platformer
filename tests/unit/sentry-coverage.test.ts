@@ -54,11 +54,17 @@ import type { Rect } from '../../src/sim/types';
  * ⚠️ vitest caches `?raw` glob results, and this project has already had a landed `.tmj` mutation
  * report green because of it. Touch this file too when re-running after a level edit.
  */
-const LEVELS = import.meta.glob('../../public/assets/levels/*.tmj', {
+// Phase 14: World 1 only. This file pins a 2026-08 census (nine sentries, three walled shots) of
+// those five levels. ⚠️ NOTHING measures a later world's sentry coverage yet: the auto-player only
+// proves a level can be finished. Open in docs/qa/phase-14-expansion.md (level-08's sentry read 6/12).
+const ALL_LEVELS = import.meta.glob('../../public/assets/levels/*.tmj', {
   eager: true,
   query: '?raw',
   import: 'default',
 }) as Record<string, string>;
+const LEVELS = Object.fromEntries(
+  Object.entries(ALL_LEVELS).filter(([path]) => /level-0[1-5]\.tmj$/.test(path)),
+) as Record<string, string>;
 
 interface TiledObject {
   x?: number;

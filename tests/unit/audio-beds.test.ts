@@ -15,7 +15,7 @@ import { BED_KEYS, bedsMissing, bedsToStart } from '../../src/game/audioBeds';
  * `audio.ts` imports `Phaser` as a **value**, so no unit test can import it without breaking
  * `npm run test:sim-isolated`, which runs the unit suite with Phaser uninstalled. That is why
  * `createAudio` had **no unit test at all** before this file — the only place in `tests/` that named
- * it was `file-size.test.ts`, counting its lines.
+ * it was `file-size.test.ts` (removed 2026-12-21), counting its lines.
  *
  * So the decision moved to `audioBeds.ts`, pure, and the Phaser-touching code only applies it —
  * `src/render/`'s pattern *(vault 2.12)*, one layer over.

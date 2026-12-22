@@ -167,7 +167,8 @@ test.describe('Phase 8 — the level-complete flow (8.6)', () => {
 
     const overlay = await drawnOverlay(page);
     expect(overlay.present).toBe(true);
-    expect(overlay.lines).toHaveLength(4);
+    // Phase 14 appended a fifth line, the star rank, AFTER the four indexed below.
+    expect(overlay.lines).toHaveLength(5);
     for (const line of overlay.lines) {
       expect(line.renders, `overlay line "${line.text}" would not be drawn`).toBe(true);
     }
@@ -178,6 +179,7 @@ test.describe('Phase 8 — the level-complete flow (8.6)', () => {
     // THIS device has — owner decision, 2026-08-30. The SPECIFIC next level id is what 8.6's mutation
     // turns on, and it is still here.
     expect(overlay.lines[3]!.text, 'the prompt must name the specific next level').toBe('ENTER — level-02');
+    expect(overlay.lines[4]!.text).toMatch(/^[★☆]{3}   finish · all gears · no death$/);
 
     // **fade** — dimmed, but not opaque: the finished level stays visible behind the panel.
     expect(overlay.fadeRenders, 'the fade rectangle would not be drawn').toBe(true);
@@ -285,10 +287,15 @@ test.describe('Phase 8 — the level-complete flow (8.6)', () => {
       }));
     });
 
-    expect(rows).toHaveLength(5);
-    expect(rows.map((r) => r.id)).toEqual(['level-01', 'level-02', 'level-03', 'level-04', 'level-05']);
-    for (const row of rows) {
+    // Phase 14: every shipped level has a row, five to a page by world; page 1 (World 1) is the one
+    // drawn, and the other pages' rows are hidden until LEFT / RIGHT turns to them.
+    expect(rows).toHaveLength(15);
+    expect(rows.slice(0, 5).map((r) => r.id)).toEqual(['level-01', 'level-02', 'level-03', 'level-04', 'level-05']);
+    for (const row of rows.slice(0, 5)) {
       expect(row.renders, `the ${row.id} row would not be drawn`).toBe(true);
+    }
+    for (const row of rows.slice(5)) {
+      expect(row.renders, `the ${row.id} row is drawn over World 1's page`).toBe(false);
     }
     // A fresh save: only the first is playable, and the rest say so.
     expect(rows[0]!.unlocked).toBe(true);

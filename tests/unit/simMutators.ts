@@ -71,6 +71,7 @@ export const SIM_MUTATORS = new Set([
   'applyWorldDamage',
   'clampToBounds',
   'consumeAttackPress',
+  'consumeDashPress',
   'consumeJumpPress',
   'damagePlayer',
   'enterCombatState',
@@ -79,6 +80,7 @@ export const SIM_MUTATORS = new Set([
   'freezePair',
   'killPlayer',
   'latchAttackPress',
+  'latchDashPress',
   'latchJumpPress',
   'maybeStartSwing',
   'nextFloat',
@@ -89,6 +91,11 @@ export const SIM_MUTATORS = new Set([
   'respawnPlayer',
   'stepCombat',
   'stepEnemies',
+  // Phase 14 pieces (`pieces.ts`): each writes world-owned state.
+  'stepCheckpointsAndVents',
+  // Phase 14B foes (`foes.ts`).
+  'stepDrones',
+  'stepForeman',
   'stepGoalEntry',
   'stepHorizontal',
   'stepPlayerMotion',

@@ -29,7 +29,7 @@
  * pattern — geometry that is true with or without touch stays in `phase-13-viewfill.spec.ts` on the
  * cheap desktop project, and the tap-zone case lives where the zones are actually drawn.
  */
-export const TOUCH_ALL_SPECS = /phase-1(2-[a-z0-9-]+|3-viewfill-touch)\.spec\.ts/;
+export const TOUCH_ALL_SPECS = /phase-1(2-[a-z0-9-]+|3-viewfill-touch|4-touch[a-z0-9-]*)\.spec\.ts/;
 
 /** The timing ones, by prefix — `phase-12-perf.spec.ts`, `phase-12-perf-b.spec.ts`, ... */
 export const TOUCH_PERF_SPECS = /phase-12-perf[a-z0-9-]*\.spec\.ts/;

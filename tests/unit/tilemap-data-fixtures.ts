@@ -85,6 +85,26 @@ export function idOf(path: string): string {
 export const SHIPPED_ENTRIES = Object.keys(SHIPPED).map((path) => [idOf(path), SHIPPED[path]!] as const);
 
 /**
+ * Phase 14: World 1, the Foundry — the five levels built for the single jump.
+ *
+ * Suites whose claim is about THAT design (the single-jump reachability graph, the Phase 8 difficulty
+ * ramp, per-level tables measured in 2026-08) read this. Suites whose claim holds for any level (spikes
+ * hurt, solids are thick, enemies never embed) keep reading `SHIPPED_ENTRIES`. Worlds 2–3 are proved
+ * finishable by the auto-player instead, which presses the air jump, rides lifts and uses vents.
+ */
+/** How many levels the catalog ships — what a sweep "reads them all" check compares against. */
+export const SHIPPED_LEVEL_COUNT = (
+  JSON.parse(
+    Object.values(
+      import.meta.glob('../../public/assets/index.json', { query: '?raw', import: 'default', eager: true }),
+    )[0] as string,
+  ) as { levels: unknown[] }
+).levels.length;
+
+export const WORLD_1_IDS = ['level-01', 'level-02', 'level-03', 'level-04', 'level-05'] as const;
+export const WORLD_1_ENTRIES = SHIPPED_ENTRIES.filter(([id]) => (WORLD_1_IDS as readonly string[]).includes(id));
+
+/**
  * The one rejection reason the vault 3.3 tests are about.
  *
  * Pinned this precisely because mutation M20 survived a `/solid/i` assertion: a parser that

@@ -338,3 +338,12 @@ breach.
 $55.20 spent, the last stated ceiling is $55, and the overrun to date is cleared. **The next
 generation still needs a number** — not because the owner refused one, but because they were never
 asked for one, and a ceiling this file made up would be a limit nobody set.
+
+## Phase 14C — art and audio, 2026-12-22
+
+**≤ $2.59 quoted, against the owner's Phase 14 budget of $40** (set 2026-12-21, a new budget, not
+the old `$60` ceiling). 13 images and 2 SFX were kept. Every request, the discarded take and the
+refused requests are in [generations/phase-14-art.md](generations/phase-14-art.md).
+
+**Sprite-sheet clips, same day: ~$4.76 quoted** (4 Seedance clips, one discarded). The Phase 14 total is
+now **≤ $7.35 of the $40**. Details: [generations/phase-14-art.md § Clips](generations/phase-14-art.md#clips-sprite-sheets-2026-12-22).

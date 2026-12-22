@@ -23,6 +23,58 @@
       "url": "assets/backgrounds/near.png"
     },
     {
+      "key": "bg-w2-far",
+      "url": "assets/backgrounds/w2-far.png"
+    },
+    {
+      "key": "bg-w3-far",
+      "url": "assets/backgrounds/w3-far.png"
+    },
+    {
+      "key": "checkpoint-off",
+      "url": "assets/pieces/checkpoint-off.png"
+    },
+    {
+      "key": "checkpoint-on",
+      "url": "assets/pieces/checkpoint-on.png"
+    },
+    {
+      "key": "vent",
+      "url": "assets/pieces/vent.png"
+    },
+    {
+      "key": "lift",
+      "url": "assets/pieces/lift.png"
+    },
+    {
+      "key": "grate",
+      "url": "assets/pieces/grate.png"
+    },
+    {
+      "key": "belt",
+      "url": "assets/pieces/belt.png"
+    },
+    {
+      "key": "drone",
+      "url": "assets/pieces/drone.png"
+    },
+    {
+      "key": "foreman-walk",
+      "url": "assets/pieces/foreman-walk.png"
+    },
+    {
+      "key": "foreman-windup",
+      "url": "assets/pieces/foreman-windup.png"
+    },
+    {
+      "key": "foreman-charge",
+      "url": "assets/pieces/foreman-charge.png"
+    },
+    {
+      "key": "foreman-dazed",
+      "url": "assets/pieces/foreman-dazed.png"
+    },
+    {
       "key": "title-backdrop",
       "url": "assets/backgrounds/title.png"
     },
@@ -87,6 +139,46 @@
     {
       "key": "level-05",
       "url": "assets/levels/level-05.tmj"
+    },
+    {
+      "key": "level-06",
+      "url": "assets/levels/level-06.tmj"
+    },
+    {
+      "key": "level-07",
+      "url": "assets/levels/level-07.tmj"
+    },
+    {
+      "key": "level-08",
+      "url": "assets/levels/level-08.tmj"
+    },
+    {
+      "key": "level-09",
+      "url": "assets/levels/level-09.tmj"
+    },
+    {
+      "key": "level-10",
+      "url": "assets/levels/level-10.tmj"
+    },
+    {
+      "key": "level-11",
+      "url": "assets/levels/level-11.tmj"
+    },
+    {
+      "key": "level-12",
+      "url": "assets/levels/level-12.tmj"
+    },
+    {
+      "key": "level-13",
+      "url": "assets/levels/level-13.tmj"
+    },
+    {
+      "key": "level-14",
+      "url": "assets/levels/level-14.tmj"
+    },
+    {
+      "key": "level-15",
+      "url": "assets/levels/level-15.tmj"
     }
   ],
   "sheets": [
@@ -265,6 +357,39 @@
       "fps": 15,
       "loop": false,
       "derivedFrom": "sim"
+    },
+    {
+      "key": "foreman-stride",
+      "url": "assets/pieces/sheets/foreman-stride.png",
+      "frameWidth": 360,
+      "frameHeight": 402,
+      "frameCount": 12,
+      "simTicks": 72,
+      "fps": 10,
+      "loop": true,
+      "derivedFrom": "authored"
+    },
+    {
+      "key": "foreman-rush",
+      "url": "assets/pieces/sheets/foreman-rush.png",
+      "frameWidth": 563,
+      "frameHeight": 391,
+      "frameCount": 8,
+      "simTicks": 24,
+      "fps": 20,
+      "loop": true,
+      "derivedFrom": "authored"
+    },
+    {
+      "key": "drone-fly",
+      "url": "assets/pieces/sheets/drone-fly.png",
+      "frameWidth": 150,
+      "frameHeight": 174,
+      "frameCount": 12,
+      "simTicks": 60,
+      "fps": 12,
+      "loop": true,
+      "derivedFrom": "authored"
     }
   ],
   "audio": [
@@ -343,6 +468,18 @@
     {
       "key": "sfx-complete",
       "url": "assets/audio/complete.wav",
+      "gain": 1,
+      "loop": false
+    },
+    {
+      "key": "sfx-dash",
+      "url": "assets/audio/dash.wav",
+      "gain": 0.2292,
+      "loop": false
+    },
+    {
+      "key": "sfx-checkpoint",
+      "url": "assets/audio/checkpoint.wav",
       "gain": 1,
       "loop": false
     }

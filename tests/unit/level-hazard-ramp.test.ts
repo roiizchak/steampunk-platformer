@@ -10,9 +10,10 @@ import { describe, expect, it } from 'vitest';
 
 import { TILE_SIZE } from '../../src/game/constants';
 import { parseLevel, type LevelData } from '../../src/game/tilemap';
-import { SHIPPED_ENTRIES } from './tilemap-data-fixtures';
+import { WORLD_1_ENTRIES } from './tilemap-data-fixtures';
 
-const LEVELS: [string, LevelData][] = SHIPPED_ENTRIES.map(([id, raw]) => [
+// Phase 14: World 1 only — see WORLD_1_ENTRIES for why.
+const LEVELS: [string, LevelData][] = WORLD_1_ENTRIES.map(([id, raw]) => [
   id,
   parseLevel(id, JSON.parse(raw) as unknown),
 ]);

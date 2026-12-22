@@ -63,6 +63,7 @@ const ALL_BOUNDS = import.meta.glob('../../public/assets/config/character-bounds
 
 interface SheetRow {
   key: string;
+  url: string;
   frameWidth: number;
   frameHeight: number;
   frameCount: number;
@@ -230,7 +231,13 @@ describe('the catalog records the timings the simulation derives (criterion 4.7,
     // courier and sentry stay at 288, so "every row matches the courier" is no longer the question.
     expect(boundsBySlug.size, 'slug bounds files found').toBeGreaterThan(1);
 
-    for (const row of catalog.sheets) {
+    // Phase 14's foe clips are drawn by `piecesLayer.ts`, not cut against a character slug, so they have
+    // no bounds file. They are NAMED here rather than skipped by pattern, and their frame size is
+    // pinned against the PNG itself in `phase14-art.test.ts` (and by `verifySheets` at boot).
+    const PIECE_SHEETS = ['drone-fly', 'foreman-rush', 'foreman-stride'];
+    const pieceRows = catalog.sheets.filter((s) => s.url.startsWith('assets/pieces/'));
+    expect(pieceRows.map((s) => s.key).sort()).toEqual(PIECE_SHEETS);
+    for (const row of catalog.sheets.filter((s) => !pieceRows.includes(s))) {
       const slug = [...boundsBySlug.keys()].find((s) => row.key.startsWith(`${s}-`));
       // An unresolvable row is a FAILURE, not a skip — silently passing over a row nobody owns is
       // how a sheet would escape this assertion entirely.

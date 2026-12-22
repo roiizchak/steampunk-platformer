@@ -60,7 +60,10 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../game/constants';
  */
 export const TOUCH_IDS = ['left', 'right', 'attack', 'jump', 'pause', 'walk'] as const;
 
-export type TouchId = (typeof TOUCH_IDS)[number];
+// Phase 14B: `dash` is a control id but NOT in `TOUCH_IDS` — that list is the six SHIPPED faces
+// (`shipped-touch.test.ts`). The dash button appears only in a level that grants the dash, with drawn
+// marks until 14C ships its face.
+export type TouchId = (typeof TOUCH_IDS)[number] | 'dash';
 
 /**
  * A hit box in GAME pixels, `x`/`y` at the top-left corner.
@@ -178,7 +181,7 @@ function positive(value: number, what: string): number {
  * why it must not be a literal: the HUD learned that lesson by cropping a whole plate off a phone
  * when a camera created at an explicit size declined to resize.
  */
-export function touchLayout(viewWidth: number, viewHeight: number): TouchTarget[] {
+export function touchLayout(viewWidth: number, viewHeight: number, dash = false): TouchTarget[] {
   positive(viewWidth, 'viewWidth');
   positive(viewHeight, 'viewHeight');
 
@@ -209,6 +212,8 @@ export function touchLayout(viewWidth: number, viewHeight: number): TouchTarget[
     at('jump', rightmost, bottom),
     at('pause', rightmost, edge),
     at('walk', rightmost - box - gap, edge),
+    // Phase 14B: stacked above jump, so the jump thumb rolls up to it. LAST, so the six keep their indexes.
+    ...(dash ? [at('dash', rightmost, bottom - box - gap)] : []),
   ];
 }
 

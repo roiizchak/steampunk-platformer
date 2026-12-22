@@ -163,6 +163,21 @@ describe('the fade actually animates — otherwise every settle below is decorat
     expect(FADE_ALPHA).toBeLessThan(1);
   });
 
+  it('Phase 14: a star rank adds a FIFTH line, after the four the Phase 8 spec indexes', () => {
+    const fake = fakeScene();
+    const seen: string[] = [];
+    const add = fake.scene.add as unknown as { text: (...a: unknown[]) => unknown };
+    const real = add.text;
+    add.text = (...a: unknown[]) => (seen.push(a[2] as string), real(...a));
+    const overlay = showLevelComplete(fake.scene as unknown as Parameters<typeof showLevelComplete>[0], {
+      ...INFO,
+      stars: '★★☆   finish · all gears · no death',
+    });
+    expect(overlay.lines).toHaveLength(5);
+    expect(seen[4]).toBe('★★☆   finish · all gears · no death');
+    expect(seen[0]).toBe('LEVEL COMPLETE');
+  });
+
   it('starts the four overlay lines transparent and tweens them to 1', () => {
     const { overlay, tweens } = build();
     expect(overlay.lines).toHaveLength(4);

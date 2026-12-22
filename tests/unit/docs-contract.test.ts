@@ -112,13 +112,8 @@ const LEGAL_OWNERS: ReadonlySet<string> = (() => {
   return new Set(owners);
 })();
 
-/** Skills every phase must name, because they apply to every phase. */
-const ALWAYS_SKILLS = [
-  'superpowers:executing-plans',
-  'superpowers:test-driven-development',
-  'superpowers:systematic-debugging',
-  'superpowers:verification-before-completion',
-] as const;
+// The ALWAYS_SKILLS check (four `superpowers:*` skills every phase had to name) was removed
+// 2026-12-21 by owner decision: the superpowers plugin is not installed on this machine.
 
 /** Bare nouns that must never appear unqualified — the exact defect the audit found. */
 const MUST_BE_QUALIFIED = [
@@ -152,7 +147,7 @@ describe('phase documents are executable instructions', () => {
    * copy of the assertion that nothing keeps honest — the exact shape vault 5.3 is about.
    */
   it('every phase document named by the PRD table was found', () => {
-    expect(PHASES.map(([name]) => name)).toHaveLength(12);
+    expect(PHASES.map(([name]) => name)).toHaveLength(13);
   });
 
   it('PRD.md defines the owner roster the gates are checked against', () => {
@@ -213,13 +208,6 @@ describe('phase documents are executable instructions', () => {
       expect(gate, 'no Codex implementation-review criterion').toMatch(
         /Codex \*?\*?implementation\*?\*? review ran/,
       );
-    });
-
-    it('names the always-on skills', () => {
-      const skills = requiredSkills(phase);
-      for (const skill of ALWAYS_SKILLS) {
-        expect(skills, `missing ${skill}`).toContain(skill);
-      }
     });
 
     it('does not require physics-arcade — CLAUDE.md forbids Arcade Physics', () => {
@@ -358,11 +346,6 @@ describe('phase documents are executable instructions', () => {
         .split('\n')
         .filter((line) => line.includes('physics-arcade') && !/\bNot\b/.test(line));
       expect(offenders.length).toBeGreaterThan(0);
-    });
-
-    it('catches a missing always-on skill', () => {
-      const skills = requiredSkills(fixture('missing-always-skill'));
-      expect(ALWAYS_SKILLS.filter((s) => !skills.includes(s)).length).toBeGreaterThan(0);
     });
 
     it('catches a dropped Codex implementation review', () => {

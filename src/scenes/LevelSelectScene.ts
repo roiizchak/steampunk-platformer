@@ -24,7 +24,7 @@
  */
 
 import Phaser from 'phaser';
-import { bestGears, completedIds, readProgress, safeLocalStorage } from '../game/save';
+import { bestGears, completedIds, readProgress, safeLocalStorage, starMarks, starsFor } from '../game/save';
 import { parseLevel } from '../game/tilemap';
 import { isUnlocked } from '../sim/progress';
 import { updateDebugState } from '../debug/globals';
@@ -39,6 +39,7 @@ import {
 import { attachRotatePrompt } from './rotateGuard';
 import { attachTapRoutes } from './touchRoutes';
 import { keepTapRoutesSized } from './tapRouteResize';
+import { MENU_PAGE_SIZE, pageArrowBoxes, pageCount, pageOf, pageTitle, turnPage } from './menuPages';
 
 const TITLE_STYLE = { fontFamily: 'monospace', fontSize: '56px', color: '#f0d79a' } as const;
 const HINT_STYLE = { fontFamily: 'monospace', fontSize: '22px', color: '#8f8776' } as const;
@@ -77,6 +78,8 @@ export class LevelSelectScene extends Phaser.Scene {
   /** Held so a resize can re-centre them against the LIVE width, never a literal (vault 6.2). */
   private title?: Phaser.GameObjects.Text;
   private hint?: Phaser.GameObjects.Text;
+  /** Phase 14: the '<' and '>' page-turn marks, drawn in the margins. */
+  private arrowMarks: Phaser.GameObjects.Text[] = [];
   constructor() {
     super(LEVEL_SELECT_KEY);
   }
@@ -91,6 +94,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cursor = 0;
     this.title = undefined;
     this.hint = undefined;
+    this.arrowMarks = [];
     // 🔴 `started` belongs here for exactly the reason the paragraph above gives, and the Codex
     // round-3 review caught that the latch was declared as a FIELD INITIALISER instead. Phaser
     // preserves the scene instance across a shutdown (`Systems.js:760-788`), so a field initialiser
@@ -123,7 +127,10 @@ export class LevelSelectScene extends Phaser.Scene {
     // in-place rewrite keeps the zones and the rotate guard on the same geometry.
     // `tapRouteResize.ts` explains why replacing the array instead would split them.
     const view = this.scale.gameSize;
-    const band = touchMenuLayout(order.length, view.width, view.height);
+    // Phase 14: one band of at most five rows, reused by every page (`menuPages.ts` says why).
+    const perPage = Math.min(MENU_PAGE_SIZE, order.length);
+    const band = touchMenuLayout(perPage, view.width, view.height);
+    const arrows = pageCount(order.length) > 1 ? pageArrowBoxes(band, view.width) : [];
 
     // The band has drawn edges at 91 and 1019, so the heading and the hint move OUT of it rather
     // than over it. The old desktop heading at y = 160 would land inside row 0.
@@ -132,7 +139,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.rows = order.map((id, index) => {
       const unlocked = isUnlocked(id, done, order);
       const label = this.rowLabel(id, unlocked, save, index);
-      const box = band[index]!;
+      const box = band[index % MENU_PAGE_SIZE]!;
       return { id, unlocked, label, ...drawLevelButton(this, box, label, unlocked, ROW_STYLE) };
     });
 
@@ -148,7 +155,13 @@ export class LevelSelectScene extends Phaser.Scene {
         // A phone has no UP, no DOWN and no ENTER; naming them here was advertising keys the
         // reader does not have, on the one screen built for the reader who does not have them.
         // Only the STRING and the STYLE stay conditional — the position no longer is.
-        touch ? 'TAP a level to play' : 'UP / DOWN choose   ·   ENTER play',
+        arrows.length > 0
+          ? touch
+            ? 'TAP a level   ·   TAP a side for the next world'
+            : 'UP / DOWN choose   ·   LEFT / RIGHT world   ·   ENTER play'
+          : touch
+            ? 'TAP a level to play'
+            : 'UP / DOWN choose   ·   ENTER play',
         touch ? TOUCH_HINT_STYLE : HINT_STYLE,
       )
       .setOrigin(0.5);
@@ -158,8 +171,18 @@ export class LevelSelectScene extends Phaser.Scene {
     // LOCKED row repaints and refuses exactly as it does for the keyboard. Letting a tap bypass
     // `play()`'s refusal would hand the player level-01 while the menu showed level-04 selected:
     // `resolveEntryLevel` silently substitutes `order[0]` for a locked id.
-    const routes = attachTapRoutes(this, touch, band, (id) => {
-      const index = Number(id.slice('row-'.length));
+    // The arrow boxes ride in the same target list, so one resize rewrite moves both (in place).
+    this.arrowMarks = arrows.map((box) =>
+      this.add.text(box.x + box.w / 2, box.y + box.h / 2, box.id === 'page-prev' ? '<' : '>', TITLE_STYLE).setOrigin(0.5),
+    );
+    const routes = attachTapRoutes(this, touch, [...band, ...arrows], (id) => {
+      if (id === 'page-prev' || id === 'page-next') {
+        this.cursor = turnPage(this.cursor, id === 'page-prev' ? -1 : 1, this.rows.length);
+        this.paint();
+        return;
+      }
+      // A row box names its slot on the CURRENT page, not a level.
+      const index = pageOf(this.cursor) * MENU_PAGE_SIZE + Number(id.slice('row-'.length));
       if (!Number.isInteger(index) || index < 0 || index >= this.rows.length) return;
       this.cursor = index;
       this.paint();
@@ -169,10 +192,14 @@ export class LevelSelectScene extends Phaser.Scene {
     // prompt during play — has retired itself by the time this menu is up, because `Game` is gone,
     // so this screen says it itself. The same call also makes the row taps above dead while the
     // prompt is up (`touchRoutes.ts`).
-    attachRotatePrompt(this, touch, band);
+    // The SAME targets the routes were given: a prompt asked about fewer would stay down while the
+    // route it covers is dead (`rotatePromptWanted`'s own warning).
+    attachRotatePrompt(this, touch, [...band, ...arrows]);
     keepTapRoutesSized(this, routes, (size) => {
-      const next = touchMenuLayout(order.length, size.width, size.height);
+      const next = touchMenuLayout(perPage, size.width, size.height);
       for (const [i, box] of next.entries()) if (band[i]) Object.assign(band[i], box);
+      const nextArrows = arrows.length > 0 ? pageArrowBoxes(band, size.width) : [];
+      for (const [i, box] of nextArrows.entries()) if (arrows[i]) Object.assign(arrows[i], box);
       this.placeRows(band);
     });
     this.paint();
@@ -216,7 +243,8 @@ export class LevelSelectScene extends Phaser.Scene {
     } catch {
       return `${index + 1}. ${id}`;
     }
-    return `${index + 1}. ${id}   ·   best ${bestGears(save, id, total)} / ${total}`;
+    // Phase 14: the star rank leads — finish, every gear, no death.
+    return `${index + 1}. ${id}   ·   ${starMarks(starsFor(save, id, total))}   ·   best ${bestGears(save, id, total)} / ${total}`;
   }
 
   private bindKeys(): void {
@@ -230,6 +258,15 @@ export class LevelSelectScene extends Phaser.Scene {
     addKey(W).on('down', () => this.move(-1));
     addKey(DOWN).on('down', () => this.move(1));
     addKey(S).on('down', () => this.move(1));
+    const { LEFT, RIGHT, A, D } = Phaser.Input.Keyboard.KeyCodes;
+    const turn = (dir: -1 | 1) => {
+      this.cursor = turnPage(this.cursor, dir, this.rows.length);
+      this.paint();
+    };
+    addKey(LEFT).on('down', () => turn(-1));
+    addKey(A).on('down', () => turn(-1));
+    addKey(RIGHT).on('down', () => turn(1));
+    addKey(D).on('down', () => turn(1));
     // 🔴 `event.repeat` is the guard, and it is load-bearing. The last level's completion panel is
     // dismissed with ENTER and `scene.start` is QUEUED, so this scene's `create()` runs while that
     // ENTER is still physically held. The `Key` built one line above is brand new with
@@ -241,7 +278,7 @@ export class LevelSelectScene extends Phaser.Scene {
       if (event.repeat) return;
       this.play();
     });
-    keyboard.addCapture('UP,DOWN,W,S,ENTER');
+    keyboard.addCapture('UP,DOWN,W,S,ENTER,LEFT,RIGHT,A,D');
   }
 
   private move(delta: number): void {
@@ -256,15 +293,28 @@ export class LevelSelectScene extends Phaser.Scene {
     this.title?.setPosition(width / 2, 48);
     this.hint?.setPosition(width / 2, height - 34);
     this.rows.forEach((row, index) => {
-      const box = band[index];
+      const box = band[index % MENU_PAGE_SIZE];
       if (box) resizeLevelButton(row, box);
+    });
+    const arrows = pageArrowBoxes(band, width);
+    this.arrowMarks.forEach((mark, i) => {
+      const box = arrows[i];
+      if (box) mark.setPosition(box.x + box.w / 2, box.y + box.h / 2);
     });
   }
 
   private paint(): void {
+    // Phase 14: only the cursor's page is shown, and the heading names its world.
+    const page = pageOf(this.cursor);
     this.rows.forEach((row, index) => {
+      const shown = pageOf(index) === page;
+      for (const piece of [row.plate, row.text, ...row.lock]) piece.setVisible(shown);
       paintLevelButton(row, index === this.cursor, row.unlocked);
     });
+    const pages = pageCount(this.rows.length);
+    this.title?.setText(pages > 1 ? pageTitle(page) : 'SELECT LEVEL');
+    this.arrowMarks[0]?.setVisible(page > 0);
+    this.arrowMarks[1]?.setVisible(page < pages - 1);
   }
 
   /**

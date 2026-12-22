@@ -82,6 +82,11 @@ function levelWorld(level: LevelData, startX: number, withEnemies: boolean): Wor
     spawn: { x: startX, y: level.spawn.y },
     goal: level.goal,
     enemies: withEnemies ? level.enemies : undefined,
+    // Phase 14: the level's own moves and pieces, or an air-jump wall reads as a soft-lock.
+    abilities: level.abilities,
+    vents: level.vents,
+    ledges: level.ledges,
+    checkpoints: level.checkpoints,
   });
 }
 
@@ -142,10 +147,15 @@ function drive(
   else input.left = true;
   let jumped = jumpAtX === undefined;
   if (!jumped) input.jumpHeld = true;
+  let airPressed = false;
   for (let i = 0; i < ticks; i += 1) {
     if (!jumped && (dir === 1 ? world.player.x + HALF_W >= jumpAtX! : world.player.x - HALF_W <= jumpAtX!)) {
       latchJumpPress(input);
       jumped = true;
+    } else if (jumpAtX !== undefined && jumped && !airPressed && world.abilities.doubleJump && world.player.vy > 0) {
+      // Phase 14: a level that grants the air jump is escaped with it, pressed at the apex.
+      latchJumpPress(input);
+      airPressed = true;
     }
     tick(world, input);
     if (world.player.hp <= 0) break;

@@ -5,13 +5,13 @@ import { TEMPLATE_PARTS, buildBaseDocument } from '../../tools/gen/auditionDocum
 /**
  * The audition template ships as three parts, and this is the only thing that keeps them one page.
  *
- * 🔴 **It was one 442-line file and no gate could see it.** `tests/unit/file-size.test.ts` globbed
+ * 🔴 **It was one 442-line file and no gate could see it.** `tests/unit/file-size.test.ts` (removed 2026-12-21) globbed
  * `src/**` TypeScript, `tools/**` `.mjs`, `tests/**` TypeScript and the root configs — no HTML at
  * all — so criterion 12.21's *"no source, test, tool or config file over 400 lines"* read **PASS**
  * over a live 442-line tool input that `build-audition.mjs` reads on every run. Codex round 21,
  * finding 7. The glob covers tool HTML now (`tools` + `/**` + `/*.html`), and the file is split at
  * its own seams (`</style>`, `<script>`) rather than exempted: raising the size ratchet off zero
- * opens a hole `file-size.test.ts` documents at length, and an HTML document has real seams.
+ * opens a hole `file-size.test.ts` (removed 2026-12-21) documents at length, and an HTML document has real seams.
  *
  * ⚠️ **The split had to be invisible in the output, and that was a ONE-TIME byte claim.** The three
  * parts concatenate with NOTHING between them and reproduced the pre-split blob exactly —

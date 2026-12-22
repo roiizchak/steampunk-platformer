@@ -147,6 +147,15 @@ export function buildLevel(layout) {
     gears = [],
     spawnCol,
     goal,
+    // Phase 14. All optional; a World-1 layout declares none and emits byte-identical files.
+    abilities,
+    intro,
+    checkpoints = [],
+    vents = [],
+    ledges = [],
+    // Phase 14B foes: drones {col,row,travelX,travelY (tiles),period,offset}; foreman {fromCol,toCol,row}.
+    drones = [],
+    foreman,
   } = layout;
 
   /**
@@ -301,6 +310,68 @@ export function buildLevel(layout) {
     },
   });
 
+  /**
+   * Phase 14 pieces, appended AFTER every World-1 object so object ids and strip 0 are unchanged.
+   * Each is a rect with a marker property and integer tuning, read back by `src/game/tiledPieces.ts`.
+   * Ledges are a quarter tile tall and one-way; their `row` is the surface the player stands on.
+   */
+  const pieceObjects = [];
+  let nextId = nextObjectId;
+  const piece = (rect, props) => {
+    pieceObjects.push({
+      height: rect.h,
+      id: nextId++,
+      name: '',
+      properties: Object.entries(props).map(([name, value]) => ({
+        name,
+        type: typeof value === 'boolean' ? 'bool' : 'int',
+        value,
+      })),
+      rotation: 0,
+      type: '',
+      visible: true,
+      width: rect.w,
+      x: rect.x,
+      y: rect.y,
+    });
+  };
+  const LEDGE_H = TILE / 4;
+  for (const { col, row } of checkpoints) {
+    piece({ x: px(col), y: px(row) - px(2), w: TILE, h: px(2) }, { checkpoint: true });
+  }
+  for (const { fromCol, toCol, row, tilesTall = 2, launch, period = 0, onTicks = 0, offset = 0 } of vents) {
+    piece(
+      { x: px(fromCol), y: px(row) - px(tilesTall), w: px(toCol - fromCol + 1), h: px(tilesTall) },
+      { vent: true, launch, period, onTicks, offset },
+    );
+  }
+  for (const l of ledges) {
+    piece(
+      { x: px(l.fromCol), y: px(l.row), w: px(l.toCol - l.fromCol + 1), h: LEDGE_H },
+      {
+        ledge: true,
+        travelX: px(l.travelX ?? 0),
+        travelY: px(l.travelY ?? 0),
+        period: l.period ?? 0,
+        offset: l.offset ?? 0,
+        belt: l.belt ?? 0,
+        crumbleTicks: l.crumbleTicks ?? 0,
+        respawnTicks: l.respawnTicks ?? 0,
+      },
+    );
+  }
+
+  for (const d of drones) {
+    // One tile square, standing on `row`: the parser reads the bottom-centre as the drone's start.
+    piece(
+      { x: px(d.col), y: px(d.row) - TILE, w: TILE, h: TILE },
+      { drone: true, travelX: px(d.travelX ?? 0), travelY: px(d.travelY ?? 0), period: d.period ?? 0, offset: d.offset ?? 0 },
+    );
+  }
+  if (foreman) {
+    piece({ x: px(foreman.fromCol), y: px(foreman.row) - px(4), w: px(foreman.toCol - foreman.fromCol + 1), h: px(4) }, { foreman: true });
+  }
+
   return {
     map: {
       compressionlevel: -1,
@@ -323,7 +394,7 @@ export function buildLevel(layout) {
           draworder: 'topdown',
           id: 2,
           name: 'collision',
-          objects,
+          objects: [...objects, ...pieceObjects],
           opacity: 1,
           type: 'objectgroup',
           visible: true,
@@ -332,8 +403,17 @@ export function buildLevel(layout) {
         },
       ],
       nextlayerid: 3,
-      nextobjectid: nextObjectId,
+      nextobjectid: nextId,
       orientation: 'orthogonal',
+      // Only a level that grants a move carries the property, so World-1 bytes are unchanged.
+      ...(abilities || intro
+        ? {
+            properties: [
+              ...(abilities ? [{ name: 'abilities', type: 'string', value: abilities }] : []),
+              ...(intro ? [{ name: 'intro', type: 'string', value: intro }] : []),
+            ],
+          }
+        : {}),
       renderorder: 'right-down',
       tiledversion: '1.11.2',
       tileheight: TILE,

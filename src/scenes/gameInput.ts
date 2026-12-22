@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { devSeam } from '../debug/devSeam';
-import { latchAttackPress, latchJumpPress } from '../sim/input';
+import { latchAttackPress, latchDashPress, latchJumpPress } from '../sim/input';
 import type { InputSnapshot } from '../sim/types';
 import { applyHeld, readHeldKeys, type TouchHeld } from './inputMerge';
 import type { AudioManager } from '../game/audio';
@@ -26,9 +26,10 @@ export interface HeldKeys {
   jump: Phaser.Input.Keyboard.Key[];
   walk: Phaser.Input.Keyboard.Key[];
   attack: Phaser.Input.Keyboard.Key[];
+  dash: Phaser.Input.Keyboard.Key[];
 }
 
-const NO_KEYS: HeldKeys = { left: [], right: [], jump: [], walk: [], attack: [] };
+const NO_KEYS: HeldKeys = { left: [], right: [], jump: [], walk: [], attack: [], dash: [] };
 
 /** DEV-only scene switches and fixture spawns, bound only when `import.meta.env.DEV` is true. */
 export interface DevKeyActions {
@@ -66,7 +67,7 @@ export function bindPlayerKeys(
     return NO_KEYS;
   }
 
-  const { LEFT, RIGHT, A, D, SPACE, UP, W, P, O, G, SHIFT, F, L, N, K, ESC } =
+  const { LEFT, RIGHT, A, D, SPACE, UP, W, P, O, G, SHIFT, F, L, N, K, ESC, E, X } =
     Phaser.Input.Keyboard.KeyCodes;
 
   // `emitOnRepeat: false` is the load-bearing argument. The OS repeats a held key ~30 times a
@@ -86,6 +87,8 @@ export function bindPlayerKeys(
     // key must not swing repeatedly, and a frame that drained zero ticks must not eat the press.
     // `F` and `L`; jump stays on SPACE so every Phase 2 spec keeps working unchanged.
     attack: [addKey(F), addKey(L)],
+    // Phase 14B: dash, an edge like attack. `E` beside WASD, `X` for the arrows hand's thumb side.
+    dash: [addKey(E), addKey(X)],
   };
 
   for (const key of held.jump) {
@@ -100,6 +103,14 @@ export function bindPlayerKeys(
     key.on('down', () => {
       if (isPlayerInputEnabled()) {
         latchAttackPress(input$);
+      }
+    });
+  }
+
+  for (const key of held.dash) {
+    key.on('down', () => {
+      if (isPlayerInputEnabled()) {
+        latchDashPress(input$);
       }
     });
   }
@@ -132,7 +143,7 @@ export function bindPlayerKeys(
      * ```
      *
      * So if the player's layout puts `[` on a keyCode this function has REGISTERED — the shipped set
-     * is 37, 39, 65, 68, 32, 38, 87, 16, 70, 76, 27 — then holding that key (`L` is an attack key,
+     * is 37, 39, 65, 68, 32, 38, 87, 16, 70, 76, 69, 88, 27 — then holding that key (`L` is an attack key,
      * `SHIFT` is the walk modifier) and tapping `[` suppresses the event entirely. The volume key
      * goes dead intermittently, only while another key is held, only on that layout: the exact shape
      * of the defect this phase exists to close. Found by the criterion 11.14 adversarial brief, which
@@ -367,6 +378,7 @@ export function sampleHeldKeys(
     input$.walkHeld = false;
     input$.jumpPressed = false;
     input$.attackPressed = false;
+    input$.dashPressed = false;
     return;
   }
 

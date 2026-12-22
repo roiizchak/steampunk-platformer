@@ -20,7 +20,7 @@
  * rule — once the animation-key half grew a real exhaustiveness check. The seam is the criterion
  * boundary: **5.7 is the health bar, 5.4/5.4d is the animation key**, and they share no fixture.
  * This is deliberately NOT a `-helpers` module that one file imports, which is the split this
- * project's size gate names as the way to game it (`tests/unit/file-size.test.ts:18-27`).
+ * project's size gate names as the way to game it (the removed `tests/unit/file-size.test.ts:18-27`).
  */
 
 import { describe, expect, it } from 'vitest';

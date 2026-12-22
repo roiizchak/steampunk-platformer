@@ -174,4 +174,6 @@ export interface TouchBinding {
   /** `GameScene.playerInputEnabled` is `protected`, so it arrives as a provider. */
   isPlayerInputEnabled: () => boolean;
   openLevelSelect: () => void;
+  /** Phase 14B: the level grants the dash, so the dash button is built. Absent = no button. */
+  dash?: boolean;
 }

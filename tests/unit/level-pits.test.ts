@@ -85,6 +85,19 @@ const EXPECTED_PITS: Record<string, string[]> = {
   'level-03': ['65-69'],
   'level-04': [],
   'level-05': [],
+  // Phase 14, World 2: none. Every floor between two masses is broken by a gap or a 1-row step,
+  // so nothing is walled in — the air jump and the vents leave such a floor anyway.
+  'level-06': [],
+  'level-07': [],
+  'level-08': [],
+  'level-09': [],
+  'level-10': [],
+  // Phase 14B, World 3: none. Its gaps are dash drops and its steps stand on open floor.
+  'level-11': [],
+  'level-12': [],
+  'level-13': [],
+  'level-14': [],
+  'level-15': [],
 };
 
 /**

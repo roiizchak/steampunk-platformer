@@ -136,6 +136,21 @@ export interface TickEvents {
    */
   goalReached: boolean;
   levelCompleted: boolean;
+
+  /* --- Phase 14. Each is an edge, emitted by the step that caused it. --- */
+
+  /** Step 7: the steam boots' air jump fired. `jumped` is NOT also set — it means a ground jump. */
+  airJumped: boolean;
+  /** Step 7: a wall jump fired. */
+  wallJumped: boolean;
+  /** Step 9e: a checkpoint was touched for the first time; the respawn point moved. */
+  checkpointReached: boolean;
+  /** Step 9e: a vent launched the player this tick (the first tick of a launch, not every tick inside). */
+  ventLaunched: boolean;
+  /** Step 7 (Phase 14B): a dash began this tick. */
+  dashed: boolean;
+  /** Step 9b (Phase 14B): the swing that took the Foreman's last hit point. The exit opens. */
+  foremanDefeated: boolean;
 }
 
 /**
@@ -175,5 +190,11 @@ export function noEvents(): TickEvents {
     footstep: false,
     goalReached: false,
     levelCompleted: false,
+    airJumped: false,
+    wallJumped: false,
+    checkpointReached: false,
+    ventLaunched: false,
+    dashed: false,
+    foremanDefeated: false,
   };
 }

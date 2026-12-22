@@ -67,6 +67,8 @@ export interface LevelCompleteInfo {
   best: string;
   /** What to press, and where it goes. User-facing prose — `verify-dist.mjs` inspects it. */
   prompt: string;
+  /** Phase 14: the star rank and what earns each, e.g. `★★☆   finish · all gears · no death`. */
+  stars?: string;
 }
 
 /**
@@ -150,6 +152,8 @@ export function showLevelComplete(scene: Phaser.Scene, info: LevelCompleteInfo):
     [info.gears, BODY_STYLE, 0],
     [info.best, BODY_STYLE, gap],
     [info.prompt, PROMPT_STYLE, gap * 3],
+    // Phase 14: LAST in the array so `lines[0..3]` keep the indexes the Phase 8 spec pins.
+    ...(info.stars === undefined ? [] : [[info.stars, BODY_STYLE, -gap] as [string, typeof BODY_STYLE, number]]),
   ];
 
   const lines = rows.map(([text, style, dy]) =>

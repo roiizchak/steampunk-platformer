@@ -83,6 +83,18 @@ const MIX_DB = {
    * shouting over them would flatten the only hierarchy this mix has.
    */
   complete: -2,
+  /**
+   * Phase 14C, 2026-12-22. `dash` sits with `jump` (it replaced `jump` as the dash's cue) and
+   * `checkpoint` with `pickup` (likewise), so neither is louder than the cue it took over.
+   *
+   * Neither joins `WORST_CASE_STACK`, so the solved scalar and every older gain are unchanged. A dash
+   * is an airborne or running burst, never on the tick of a landing or a hurt. A checkpoint is reached
+   * on foot and can share a tick with a landing, a footstep and a gear, but never with the exit, since
+   * no level puts a checkpoint at its door. Any tick holding one of them therefore holds fewer, or
+   * quieter, sources than the stack already measured.
+   */
+  dash: -3,
+  checkpoint: -5,
   footstep: -11,
   'bed-music': -13,
   'bed-ambience': -15,
@@ -278,7 +290,10 @@ function main() {
   catalog.audio = catalog.audio ?? [];
   for (const row of rows) {
     const existing = byKey.get(row.key);
-    if (existing !== undefined) catalog.audio[existing] = row;
+    // 🔴 Keep a row's `altUrls`: they are added by hand (the beds' m4a for Safari), and replacing the
+    // row whole dropped them on the next run, a boot refused on every iPhone. Found 2026-12-22.
+    const alts = existing === undefined ? undefined : catalog.audio[existing].altUrls;
+    if (existing !== undefined) catalog.audio[existing] = alts === undefined ? row : { ...row, altUrls: alts };
     else catalog.audio.push(row);
   }
   writeFileSync(CATALOG, `${JSON.stringify(catalog, null, 2)}\n`);

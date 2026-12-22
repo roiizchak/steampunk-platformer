@@ -24,6 +24,16 @@ import { level02 } from './levels/level-02.mjs';
 import { level03 } from './levels/level-03.mjs';
 import { level04 } from './levels/level-04.mjs';
 import { level05 } from './levels/level-05.mjs';
+import { level06 } from './levels/level-06.mjs';
+import { level07 } from './levels/level-07.mjs';
+import { level08 } from './levels/level-08.mjs';
+import { level09 } from './levels/level-09.mjs';
+import { level10 } from './levels/level-10.mjs';
+import { level11 } from './levels/level-11.mjs';
+import { level12 } from './levels/level-12.mjs';
+import { level13 } from './levels/level-13.mjs';
+import { level14 } from './levels/level-14.mjs';
+import { level15 } from './levels/level-15.mjs';
 import { writeLevel } from './levelBuilder.mjs';
 import { describeClearanceProblem } from './hazardClearance.mjs';
 
@@ -37,7 +47,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
  * from the catalog and never parses a level's name *(vault 3.3)*, and `--catalog` below writes the
  * catalog from this array — so there is exactly one place that decides what comes after what.
  */
-const LEVELS = [level01, level02, level03, level04, level05];
+const LEVELS = [
+  level01, level02, level03, level04, level05,
+  level06, level07, level08, level09, level10,
+  level11, level12, level13, level14, level15,
+];
 
 const args = process.argv.slice(2);
 const writeCatalog = args.includes('--catalog');

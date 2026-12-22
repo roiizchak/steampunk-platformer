@@ -38,8 +38,7 @@ export {
   consumeJumpPress,
   createSnapshot,
   latchAttackPress,
-  latchJumpPress,
-} from './input';
+  latchJumpPress, consumeDashPress, latchDashPress } from './input';
 export { createRng, nextFloat, nextU32, rollChance } from './rng';
 export {
   DEFAULT_TUNING,

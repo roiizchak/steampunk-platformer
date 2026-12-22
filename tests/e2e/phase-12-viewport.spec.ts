@@ -211,9 +211,12 @@ test('12.8/12.9 the level menu rows clear the same floors', async ({ page }) => 
   // 🔴 The COUNT, not `> 0`. `measuredTargets` drops non-interactive zones, so a build where four
   // of the five rows lost interactivity passed this half of 12.9 — the *detect greenness
   // positively, including the count* rule applied on the controls branch and not on this one.
+  // Phase 14: the page-turn arrows are live targets too. They are held to the same floors below, but
+  // the COUNT is of level rows: one per row slot on the page.
+  const levelRows = rows.filter((r) => r.name.startsWith('row-'));
   expect(
-    rows.length,
-    `the level menu measured ${rows.length} live rows, not one per shipped level`,
+    levelRows.length,
+    `the level menu measured ${levelRows.length} live rows, not one per shipped level`,
   ).toBe(catalogLevels);
 
   for (const r of rows) {

@@ -30,7 +30,7 @@ import { derivedFeel } from '../../src/sim/derived';
 import { DEFAULT_TUNING } from '../../src/sim/player';
 import { ticksToMs } from '../../src/sim/index';
 import { reachFrom, segments } from './levelGraph';
-import { SHIPPED_ENTRIES } from './tilemap-data-fixtures';
+import { WORLD_1_ENTRIES } from './tilemap-data-fixtures';
 
 /** Seeds used while authoring and iterating a layout. Never used by an assertion. */
 export const TUNE_SEEDS = [11, 12, 13] as const;
@@ -40,7 +40,8 @@ export const GATE_SEEDS = [8201, 8202, 8203] as const;
 
 const FEEL = derivedFeel(DEFAULT_TUNING, ticksToMs);
 
-const LEVELS: [string, LevelData][] = SHIPPED_ENTRIES.map(([id, raw]) => [
+// Phase 14: World 1 only — see WORLD_1_ENTRIES for why.
+const LEVELS: [string, LevelData][] = WORLD_1_ENTRIES.map(([id, raw]) => [
   id,
   parseLevel(id, JSON.parse(raw) as unknown),
 ]);
