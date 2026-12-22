@@ -117,7 +117,8 @@ test.describe('Phase 2 — player movement', () => {
         };
         const drawn = scene.children.list.find((o) => {
           const key = (o.texture as { key?: string } | undefined)?.key;
-          return typeof key === 'string' && key.startsWith('brass-courier-');
+          // A Sprite: the dash's after-images (dashTrailLayer.ts) are Images carrying the same texture.
+            return o.type === 'Sprite' && typeof key === 'string' && key.startsWith('brass-courier-');
         }) as { x: number; y: number } | undefined;
         const sim = window.__game?.player as { x?: number; y?: number } | null | undefined;
         return {
@@ -199,7 +200,8 @@ test.describe('Phase 2 — player movement', () => {
           const step = (): void => {
             const drawn = scene.children.list.find((o) => {
               const key = (o.texture as { key?: string } | undefined)?.key;
-              return typeof key === 'string' && key.startsWith('brass-courier-');
+              // A Sprite: the dash's after-images (dashTrailLayer.ts) are Images carrying the same texture.
+            return o.type === 'Sprite' && typeof key === 'string' && key.startsWith('brass-courier-');
             }) as { x: number } | undefined;
             const sim = window.__game?.player as { x?: number } | null | undefined;
             if (drawn && typeof sim?.x === 'number') out.push(sim.x - drawn.x);

@@ -31,8 +31,9 @@ const levelId = (page: Page) => page.evaluate(() => (window as unknown as { __ga
 for (const [n, expected, clip] of [
   // `drone-fly` and `foreman-stride` are the clip sheets: a playing Sprite's texture is its sheet.
   [13, ['belt', 'grate', 'drone-fly', 'bg-w3-far'], ['drone-fly']],
-  // The Foreman changes mode within a second of the level opening, so either of his clips counts.
-  [15, ['foreman-stride', 'bg-w3-far'], ['foreman-stride', 'foreman-rush']],
+  // The Foreman waits at his post, in his walk STILL, until the player steps onto his floor (foes.ts),
+  // and the player starts outside it: no clip here. His clips' playing is gated in phase14-art.test.ts.
+  [15, ['foreman-walk', 'bg-w3-far'], []],
 ] as const) {
   const id = `level-${n}`;
   test(`14C ${id} draws its pieces as art, over the World 3 backdrop`, async ({ page }) => {
@@ -69,7 +70,7 @@ for (const [n, expected, clip] of [
       clip,
     );
     expect(typeof frames).toBe('number');
-    expect(frames, `${clip.join('/')} shows more than two frames over 90 sim ticks`).toBeGreaterThan(2);
+    if (clip.length > 0) expect(frames, `${clip.join('/')} shows more than two frames over 90 sim ticks`).toBeGreaterThan(2);
     await page.screenshot({ path: `docs/evidence/phase-14/${id}-art.png` });
   });
 }

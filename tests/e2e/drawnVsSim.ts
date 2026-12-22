@@ -100,12 +100,13 @@ export async function sampleDrawnVsSim(
         };
 
         const step = () => {
-          // The player is the only child carrying a brass-courier texture. Found by texture key
+          // The player is the only SPRITE carrying a brass-courier texture. Found by texture key
           // rather than by size: the grey-box finder Phase 2 used matched on the collision box's
           // dimensions, and the sprite is now 288 x 384, which is the CELL, not the box.
           const drawn = scene.children.list.find((o) => {
             const key = (o.texture as { key?: string } | undefined)?.key;
-            return typeof key === 'string' && key.startsWith('brass-courier-');
+            // A Sprite: the dash's after-images (dashTrailLayer.ts) are Images carrying the same texture.
+            return o.type === 'Sprite' && typeof key === 'string' && key.startsWith('brass-courier-');
           }) as
             | {
                 y: number;
